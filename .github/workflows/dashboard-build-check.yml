@@ -1,0 +1,52 @@
+name: dashboard-build-check
+
+# Runs the dashboard build (scripts/build-dashboard.sh) on GitHub, as optivem/hub does: Cloudflare
+# is the only thing that builds and publishes the page, and a failed Cloudflare build (an expired
+# token, a plugin change, a repo that can't be read) only shows in Cloudflare's logs while the old
+# page stays up. This run goes red instead. It deploys nothing.
+#
+# Daily plus on changes to the build: each run takes a few minutes of the org's shared Actions
+# minutes (home is private).
+#
+# Token: the org secret PROJECT_TOKEN (repo + read:org + read:project). Set Cloudflare's GH_TOKEN
+# build variable to the same PAT, so this check also catches that token's expiry.
+
+on:
+  schedule:
+    - cron: '37 5 * * *'
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - 'scripts/build-dashboard.sh'
+      - 'scope.json'
+      - '.github/workflows/dashboard-build-check.yml'
+
+permissions:
+  contents: read
+
+concurrency:
+  group: dashboard-build-check
+  cancel-in-progress: true
+
+jobs:
+  build-check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Build the dashboard
+        env:
+          GH_TOKEN: ${{ secrets.PROJECT_TOKEN }}
+        run: |
+          test -n "$GH_TOKEN" || { echo "::error::PROJECT_TOKEN org secret is not available to optivem/home"; exit 1; }
+          bash scripts/build-dashboard.sh
+
+      - name: Keep the page for a look
+        uses: actions/upload-artifact@v4
+        with:
+          name: dashboard
+          path: site/index.html
+          if-no-files-found: error
+          retention-days: 7

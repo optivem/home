@@ -9,15 +9,17 @@ It holds:
 
 ## Dashboard
 
-To see the workspace dashboard now, generate it locally. From this repo's clone (so it reads `scope.json`), run:
+The workspace dashboard is published at **https://optivem-workspace-dashboard.pages.dev**. Cloudflare Pages rebuilds it every 2 hours ([dashboard](.github/workflows/dashboard.yml) pings its deploy hook); to refresh it now, run that workflow (`gh workflow run dashboard.yml -R optivem/home`). If a build fails, the last good page stays up and [dashboard-build-check](.github/workflows/dashboard-build-check.yml), a daily run of the same build on GitHub, goes red.
+
+To build it locally, from this repo's clone run:
 
 ```bash
-bash <claude-skills clone>/scripts/dashboard.sh
+GH_TOKEN="$(gh auth token)" bash scripts/build-dashboard.sh [<repo>...]
 ```
 
-It writes `dashboard.html` in the current folder (add `-o <file>` to write it elsewhere); open that file in a browser. A run over the `scope.json` repos takes about 10 minutes (about a minute per repo, measured 2026-12-09 on Windows) and needs `gh` logged in with read access to every repo in `scope.json` and to optivem/hq.
+It writes `site/index.html` (git-ignored); open that file in a browser. Name repos to build only those, e.g. `greeter` for a quick test. A run over all the `scope.json` repos takes about 7 minutes (the repos are read in parallel, measured 2026-12-09 on Windows) and needs a token with read access to every repo in `scope.json`, to optivem/hq and to the org's Project boards.
 
-For the other flags (`--workspace`, `--repo`, `--json`), see the **Dashboard** line in the [plugin README](https://github.com/optivem/claude-skills/blob/main/README.md).
+The page itself comes from the plugin's `dashboard.sh`; for what it shows and its own flags, see the **Dashboard** line in the [plugin README](https://github.com/optivem/claude-skills/blob/main/README.md).
 
 ## Pipelines
 
