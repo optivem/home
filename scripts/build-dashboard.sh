@@ -2,7 +2,7 @@
 # Build the workspace dashboard into site/index.html (optivem/home#46).
 # Cloudflare Pages runs this as the build command (output directory: site); the dashboard-build-check
 # workflow runs it on GitHub to catch a broken build; it also runs locally:
-#   GH_TOKEN="$(gh auth token)" bash scripts/build-dashboard.sh [<repo>...]
+#   bash scripts/build-dashboard.sh [<repo>...]     (uses your gh login when GH_TOKEN is unset)
 # <repo>: only these scope.json repos (e.g. greeter, for a quick test); default: all of scope.json.
 #
 # Needs GH_TOKEN: a token that reads every scope.json repo, optivem/hq (implement runs, until
@@ -16,7 +16,11 @@ set -euo pipefail
 
 die() { echo "build-dashboard: $*" >&2; exit 1; }
 
-[ -n "${GH_TOKEN:-}" ] || die "GH_TOKEN is not set (Cloudflare: Settings > Variables and Secrets; locally: GH_TOKEN=\"\$(gh auth token)\")"
+# Locally, your own gh login is the token; elsewhere (Cloudflare, CI) GH_TOKEN must be set.
+if [ -z "${GH_TOKEN:-}" ]; then
+  GH_TOKEN="$(gh auth token 2>/dev/null)" || die "GH_TOKEN is not set and gh is not logged in (run: gh auth login)"
+  [ -n "$GH_TOKEN" ] || die "GH_TOKEN is not set and gh auth token printed nothing (run: gh auth login)"
+fi
 export GH_TOKEN
 
 repo_root="$(git rev-parse --show-toplevel)"
@@ -73,7 +77,7 @@ echo "build-dashboard: plugin $(jq -r .version "$ws/plugin/.claude-plugin/plugin
 for h in runs norun; do
   mkdir -p "$ws/home-$h/.claude"
   [ "$h" = runs ] && t="$tracking_repo" || t=none
-  printf '{ "strategyRepo": "%s", "statuses": { "inReview": "In Review" } }\n' "$t" > "$ws/home-$h/.claude/optivem.json"
+  printf '{ "strategyRepo": "%s", "repoBoard": "none", "statuses": { "inReview": "In Review" } }\n' "$t" > "$ws/home-$h/.claude/optivem.json"
 done
 
 # Read the repos in parallel: one status.sh per repo (each takes 1-3 minutes, mostly the pipelines),
