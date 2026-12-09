@@ -7,6 +7,18 @@ It holds:
 - **Run records**: what each `/optivem:implement` run did.
 - **Workspace repo list**: the repos that make up the workspace.
 
+## Dashboard
+
+To see the workspace dashboard now, generate it locally. From this repo's clone (so it reads `scope.json`), run:
+
+```bash
+bash <claude-skills clone>/scripts/dashboard.sh
+```
+
+It writes `dashboard.html` in the current folder (add `-o <file>` to write it elsewhere); open that file in a browser. A run over the `scope.json` repos takes about 10 minutes (about a minute per repo, measured 2026-12-09 on Windows) and needs `gh` logged in with read access to every repo in `scope.json` and to optivem/hq.
+
+For the other flags (`--workspace`, `--repo`, `--json`), see the **Dashboard** line in the [plugin README](https://github.com/optivem/claude-skills/blob/main/README.md).
+
 ## Pipelines
 
 Live GitHub Actions status of every tracked repo. **Automated** workflows run on their own (push, pull request, schedule or another workflow finishing); **manual** ones only run when started by hand. Reusable workflows that only run when another workflow calls them have no status of their own and are left out.
