@@ -110,18 +110,8 @@ svg text{font:13px "Red Hat Text",sans-serif;fill:var(--mut);paint-order:stroke;
 
 <main>
 <section class="band"><div class="wrap">
-<h2>Setup</h2>
-<p class="lede">One-off: done once per repo, then it stays green.</p>
-<details class="setup" id="setup"><summary><span class="lt"></span><span id="setupsum"></span><span class="sact" id="setupact"></span></summary>
-<div class="scroll" style="margin-top:12px"><table class="t" id="setupgrid"></table></div>
-<p class="sub" style="margin:6px 0 0" id="setupok"></p>
-<p class="sub" style="margin:10px 0 0">Your computers are not on this page: the session start on each computer says what to run there.</p>
-</details>
-</div></section>
-
-<section class="band"><div class="wrap">
 <h2>Checks</h2>
-<p class="lede">What is going on now, in order, each with the one command that fixes it. Red: a pipeline or watcher is broken. Yellow: work waits on you. Your phone gets a notification when a row turns red.</p>
+<p class="lede">What is going on now, in order, each with the one command that fixes it. Red: setup, a pipeline or a watcher is broken. Yellow: work waits on you. Your phone gets a notification when a row turns red.</p>
 <div class="checks" id="checks"></div>
 </div></section>
 
@@ -139,7 +129,7 @@ svg text{font:13px "Red Hat Text",sans-serif;fill:var(--mut);paint-order:stroke;
 </div></section>
 
 <p class="band note" style="padding-top:0">This build: 28 calls in 41 s · 4,912 of 5,000 left, resets 13:00 · <a href="#">calls.log</a></p>
-<p class="band note" style="padding-top:0">Mockup v8 for optivem/claude-skills#670: v7 with less text, and the one-off setup per repo (workflows exist, Actions enabled, labels) split from the ongoing checks. Real: the 11 repos, which have watchers, ticket counts, red pipelines, runs and tickets named. Sample: labels per repo, created/closed history.</p>
+<p class="band note" style="padding-top:0">Mockup v8 for optivem/claude-skills#670: v7 with less text, and one table of checks, setup first (workflows exist, Actions enabled, labels per repo). Real: the 11 repos, which have watchers, ticket counts, red pipelines, runs and tickets named. Sample: labels per repo, created/closed history.</p>
 </main>
 
 <script>
@@ -153,37 +143,37 @@ const dot=s=>s==='na'?'<span class="na">–</span>':`<span class="dot d-${s}" ti
 /* setup: per repo. Actions on, pipeline watcher, sonar watcher, labels */
 const S=[['actions','ok','ok','na','bad'],['claude-skills','ok','ok','na','ok'],['courses','na','na','na','ok'],['gh-optivem','ok','ok','na','ok'],['greeter','ok','ok','ok','ok'],['home','ok','ok','na','ok'],['hq','na','na','na','ok'],['hub','ok','bad','na','ok'],['optivem-testing','ok','ok','na','bad'],['shop','ok','ok','na','bad'],['substack','na','na','na','ok']];
 const todo=S.filter(r=>r.slice(1).includes('bad'));
-document.getElementById('setupsum').innerHTML=`${todo.length} of ${S.length} repos need setup <span class="tix">· details ▸</span>`;
-document.getElementById('setupact').innerHTML='<code>/optivem:setup</code>';
-document.getElementById('setupgrid').innerHTML=`<thead><tr><th>Repo</th><th class="c">Actions on</th><th class="c">Pipeline watcher</th><th class="c">Sonar watcher</th><th class="c">Labels</th><th>Fix</th></tr></thead><tbody>${todo.map(r=>`<tr><td>${r[0]}</td>${r.slice(1).map(s=>`<td class="c">${dot(s)}</td>`).join('')}<td class="fixc">${r.slice(1).includes('bad')?`<code>/optivem:setup --repo ${r[0]}</code>`:''}</td></tr>`).join('')}</tbody>`;
-document.getElementById('setupok').textContent=`The other ${S.length-todo.length} repos are set up.`;
+const setupHTML='<div class="scroll"><table class="t">'+`<thead><tr><th>Repo</th><th class="c">Actions on</th><th class="c">Pipeline watcher</th><th class="c">Sonar watcher</th><th class="c">Labels</th><th>Fix</th></tr></thead><tbody>${todo.map(r=>`<tr><td>${r[0]}</td>${r.slice(1).map(s=>`<td class="c">${dot(s)}</td>`).join('')}<td class="fixc">${r.slice(1).includes('bad')?`<code>/optivem:setup --repo ${r[0]}</code>`:''}</td></tr>`).join('')}</tbody>`+'</table></div>';
+const setupOK=`<p class="sub" style="margin:6px 0 0">The other ${S.length-todo.length} repos are set up. Your computers are not on this page: the session start on each computer says what to run there.</p>`;
 
 const tk=list=>`<div class="scroll"><table class="t"><tbody>${list.map(t=>`<tr><td><a href="${iss(t[0])}">${esc(t[0])}</a></td><td>${esc(t[1])}<span class="sm">${esc(t[3]||'')}</span></td><td class="num">${esc(t[2])}</td></tr>`).join('')}</tbody></table></div>`;
 const checks=[
- {nm:'Watchers',s:'red',one:'greeter sonar-findings failed its last run',fix:['<a href="#">Open its last run</a>']},
- {nm:'Trunk',s:'red',one:'shop, greeter, optivem-testing, hub are red',fix:['<code>/optivem:implement</code>'],
+ {nm:'Setup',s:todo.length?'red':'green',one:`${todo.length} of ${S.length} repos need setup`,fix:todo.length?['<code>/optivem:setup</code>']:null,extra:setupHTML+setupOK,more:'details'},
+ {nm:'Watchers',s:'red',one:'1 of 9 watchers failing',fix:['<a href="#">Open its last run</a>'],extra:'<p class="wrong">greeter: <code>sonar-findings.yml</code> failed its last run.</p>',more:'details'},
+ {nm:'Trunk',s:'red',one:'4 repos red, 3 with a fix ticket',fix:['<code>/optivem:implement</code>'],
   tickets:[['shop#291','Pipeline red: acceptance-stage','3 h'],['greeter#16','Pipeline red: acceptance-stage','5 h'],['optivem-testing#9','Pipeline red: release stages','1 d']],q:'is:open org:optivem in:title "Pipeline red"'},
- {nm:'Stale',s:'amber',one:'3 runs idle 6 h to 1 d; one at 0/3',fix:['<code>/optivem:triage --stale</code> '+P],
+ {nm:'Stale',s:'amber',one:'3 runs idle, the oldest 1 d',fix:['<code>/optivem:triage --stale</code> '+P],
   tickets:[['home#81','Refine run','6 h'],['home#80','Unblock run','1 d'],['home#77','Implement run','8 h','0/3']],q:'is:open repo:optivem/home label:run'},
- {nm:'Blocked',s:'amber',one:'shop#274 waits on optivem-testing#7',fix:['<code>/optivem:unblock</code>'],
+ {nm:'Blocked',s:'amber',one:'1 ticket blocked',fix:['<code>/optivem:unblock</code>'],
   tickets:[['shop#274','Use Optivem.Testing 1.1.10 assertions','3 d']],q:'is:open org:optivem label:stuck'},
- {nm:'Waiting on you',s:'amber',one:'1 decision, 1 release',fix:['<code>/optivem:unblock</code>'],
+ {nm:'Waiting on you',s:'amber',one:'2 tickets: 1 decision, 1 release',fix:['<code>/optivem:unblock</code>'],
   tickets:[['home#52','Decide: rename optivem/home?','6 d','blocks claude-skills#434 (P0)'],['optivem-testing#7','Release Optivem.Testing 1.1.10','2 d','blocks shop#274']],q:'is:open org:optivem label:decision,human'},
  {nm:'Ready to build',s:'amber',one:'92 tickets Ready, nobody working on one',fix:['<code>/optivem:implement</code>']},
- {nm:'Not triaged',s:'amber',one:'77 tickets with no status (courses 42, hub 21, shop 11)',fix:['<code>/optivem:triage</code>']},
+ {nm:'Not triaged',s:'amber',one:'77 tickets with no status',fix:['<code>/optivem:triage</code>']},
  {nm:'To refine',s:'green',one:'92 Ready is enough for now'},
  {nm:'Deferred',s:'green',one:'none due'}];
 
 const red=checks.filter(c=>c.s==='red'),amb=checks.filter(c=>c.s==='amber'),grn=checks.filter(c=>c.s==='green');
-document.getElementById('finding').textContent=`${red[0].nm}: ${red[0].one}`;
-document.getElementById('tally').innerHTML=[['--warn',todo.length+' repos','setup'],['--bad',red.length,'red'],['--warn',amb.length,'yellow'],['--ok',grn.length,'green']].map(t=>`<span><i style="background:var(${t[0]})"></i>${t[1]} ${t[2]}</span>`).join('');
+document.getElementById('finding').textContent=red.length?red[0].one:'All checks green';
+document.getElementById('tally').innerHTML=[['--bad',red.length,'red'],['--warn',amb.length,'yellow'],['--ok',grn.length,'green']].map(t=>`<span><i style="background:var(${t[0]})"></i>${t[1]} ${t[2]}</span>`).join('');
 document.getElementById('checks').innerHTML=checks.map((c,i)=>{
  const fix=`<span class="fixr">${c.fix?c.fix.join(''):''}</span>`;
- const n=c.tickets?c.tickets.length:0;
- const one=`<span class="one">${esc(c.one)}${n?`<span class="tix"> · ${n} ticket${n>1?'s':''} ▸</span>`:''}</span>`;
+ const n=c.tickets?c.tickets.length:0, open=n||(c.extra&&c.s!=='green');
+ const more='details';
+ const one=`<span class="one">${esc(c.one)}${open?`<span class="tix"> · ${more} ▸</span>`:''}</span>`;
  const head=`<span class="no">${i+1}</span><span class="lt" aria-label="${c.s}"></span><span class="nm">${esc(c.nm)}</span>${one}${fix}`;
- if(!n)return `<div class="ck ${c.s}"><div class="row">${head}</div></div>`;
- return `<details class="ck ${c.s}"><summary class="row">${head}</summary><div class="body">${tk(c.tickets)}<p class="sub" style="margin:6px 0 0"><a href="${gh(c.q)}">All on GitHub</a></p></div></details>`;}).join('');
+ if(!open)return `<div class="ck ${c.s}"><div class="row">${head}</div></div>`;
+ return `<details class="ck ${c.s}"><summary class="row">${head}</summary><div class="body">${c.extra?c.extra:`${tk(c.tickets)}<p class="sub" style="margin:6px 0 0"><a href="${gh(c.q)}">All on GitHub</a></p>`}</div></details>`;}).join('');
 /* flow line: real totals from the build of Dec 10 */
 const SUB={plain:['plain','#5fd39a'],deferred:['deferred','#8fa0bf'],decision:['decision / human','#ffc04d'],stuck:['stuck','#ff5c95']};
 const sts=[{nm:'No status',n:77,split:{plain:77},why:'not triaged'},{nm:'Backlog',n:213,split:{plain:173,deferred:38,decision:2},why:''},{nm:'Ready',n:92,split:{plain:91,stuck:1},why:''},{nm:'In progress',n:0,split:{},why:'nothing pulling'},{nm:'Review · QA',n:0,split:{},why:'empty'}];
