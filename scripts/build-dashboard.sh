@@ -5,8 +5,8 @@
 #   bash scripts/build-dashboard.sh [<repo>...]     (uses your gh login when GH_TOKEN is unset)
 # <repo>: only these scope.json repos (e.g. greeter, for a quick test); default: all of scope.json.
 #
-# Needs GH_TOKEN: a token that reads every scope.json repo, optivem/hq (implement runs, until
-# optivem/home#37) and the org's Project boards (until optivem/claude-skills#281 and optivem/home#38):
+# Needs GH_TOKEN: a token that reads every scope.json repo (home also holds the implement runs, homeRepo)
+# and the org's Project boards (until optivem/claude-skills#281 and optivem/home#38):
 # the org secret PROJECT_TOKEN on GitHub, the same PAT as the GH_TOKEN variable on Cloudflare.
 # PLUGIN_REF picks the optivem/claude-skills branch or tag of the plugin scripts (default: main).
 #
@@ -28,7 +28,7 @@ out_dir="$repo_root/site"
 plugin_ref="${PLUGIN_REF:-main}"
 gh_version="2.106.1"
 jq_version="1.7.1"
-tracking_repo="optivem/hq"
+tracking_repo="optivem/home"
 
 ws="$(mktemp -d)"
 trap 'rm -rf "$ws"' EXIT
@@ -74,7 +74,7 @@ echo "build-dashboard: plugin $(jq -r .version "$ws/plugin/.claude-plugin/plugin
 # touches ~/.claude: the tracking repo of implement runs, statuses from labels and the review status.
 # actionsStatusCommand stays unset, so the plugin's actions.sh reads the pipelines.
 mkdir -p "$ws/home/.claude"
-printf '{ "strategyRepo": "%s", "repoBoard": "none", "statuses": { "inReview": "In Review" } }\n' "$tracking_repo" > "$ws/home/.claude/optivem.json"
+printf '{ "homeRepo": "%s", "repoBoard": "none", "statuses": { "inReview": "In Review" } }\n' "$tracking_repo" > "$ws/home/.claude/optivem.json"
 
 # The plugin's dashboard.sh reads the repos in parallel (status.sh) and renders the page: scope.json's
 # repos by default, else the named ones.
