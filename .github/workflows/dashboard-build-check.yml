@@ -1,6 +1,7 @@
 name: dashboard-build-check
 
-# Runs the dashboard build (scripts/build-dashboard.sh) on GitHub, as optivem/hub does: Cloudflare
+# Runs the dashboard build (scripts/build-dashboard.sh) on GitHub with the shared optivem/actions
+# dashboard-build-check workflow, as optivem/hub does: Cloudflare
 # is the only thing that builds and publishes the page, and a failed Cloudflare build (an expired
 # token, a plugin change, a repo that can't be read) only shows in Cloudflare's logs while the old
 # page stays up. This run goes red instead. It deploys nothing.
@@ -31,22 +32,11 @@ concurrency:
 
 jobs:
   build-check:
-    runs-on: ubuntu-latest
-    timeout-minutes: 20
-    steps:
-      - uses: actions/checkout@v4
-
-      - name: Build the dashboard
-        env:
-          GH_TOKEN: ${{ secrets.READ_REPO_TOKEN }}
-        run: |
-          test -n "$GH_TOKEN" || { echo "::error::READ_REPO_TOKEN repo secret is not set on optivem/home (gh secret set READ_REPO_TOKEN -R optivem/home)"; exit 1; }
-          bash scripts/build-dashboard.sh
-
-      - name: Keep the page for a look
-        uses: actions/upload-artifact@v4
-        with:
-          name: dashboard
-          path: site/index.html
-          if-no-files-found: error
-          retention-days: 7
+    uses: optivem/actions/.github/workflows/dashboard-build-check.yml@v1
+    with:
+      build-command: bash scripts/build-dashboard.sh
+      token-name: 'READ_REPO_TOKEN repo secret (gh secret set READ_REPO_TOKEN -R optivem/home)'
+      expect-files: site/index.html
+      artifact-path: site/index.html
+    secrets:
+      BUILD_TOKEN: ${{ secrets.READ_REPO_TOKEN }}

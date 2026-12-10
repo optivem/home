@@ -1,8 +1,8 @@
 name: dashboard
 
 # Cloudflare Pages builds and publishes the workspace dashboard (optivem/home#46): it runs
-# scripts/build-dashboard.sh. This workflow only POSTs the Cloudflare deploy hook so Cloudflare
-# rebuilds with fresh data, as optivem/hub does. The generated HTML never enters git.
+# scripts/build-dashboard.sh. This workflow only POSTs the Cloudflare deploy hook (the shared
+# optivem/actions dashboard-deploy workflow) so Cloudflare rebuilds with fresh data, as optivem/hub does. The generated HTML never enters git.
 #
 # Every 2 hours: Cloudflare's free plan allows 500 builds a month (~360 here, plus pushes), and
 # each ping costs about one Actions minute of the org's shared allowance (home is private).
@@ -23,11 +23,8 @@ concurrency:
 
 jobs:
   refresh:
-    runs-on: ubuntu-latest
-    timeout-minutes: 5
-    steps:
-      - name: Ping Cloudflare Pages to rebuild
-        uses: optivem/actions/ping-deploy-hook@v1
-        with:
-          hook-url: ${{ secrets.CF_DEPLOY_HOOK }}
-          hook-name: 'CF_DEPLOY_HOOK secret on optivem/home (Cloudflare: the Pages project''s Settings > Builds > Deploy hooks)'
+    uses: optivem/actions/.github/workflows/dashboard-deploy.yml@v1
+    with:
+      hook-name: 'CF_DEPLOY_HOOK secret on optivem/home (Cloudflare: the Pages project''s Settings > Builds > Deploy hooks)'
+    secrets:
+      DEPLOY_HOOK: ${{ secrets.CF_DEPLOY_HOOK }}
