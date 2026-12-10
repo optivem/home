@@ -7,6 +7,10 @@ It holds:
 - **Run records**: what each `/optivem:implement` run did.
 - **Workspace repo list**: the repos that make up the workspace.
 
+## Working in this workspace
+
+For how to split Claude Code sessions (an implement session left running, a planning session for everything that needs you), see the plugin's [Recommended way of working](https://github.com/optivem/claude-skills/blob/main/README.md#recommended-way-of-working).
+
 ## Dashboard
 
 To see the workspace dashboard, build it locally. From this repo's clone run:
