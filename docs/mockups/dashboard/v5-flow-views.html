@@ -1,0 +1,200 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Workspace dashboard mockup v5</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Red+Hat+Display:wght@500;700&family=Red+Hat+Text:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#070f26);--ink:light-dark(#0b1630,#e7ecf7);--mut:light-dark(#4f5b73,#a3aec4);--line:light-dark(#dfe4ee,#1f2b4a);--panel:light-dark(#f5f7fb,#0d1834);--bad:light-dark(#c40d52,#ff5c95);--warn:light-dark(#8a5a00,#ffc04d);--ok:light-dark(#1d7a46,#5fd39a);--link:light-dark(#0a4fd6,#8fb8ff)}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 "Red Hat Text",system-ui,sans-serif;overflow-x:clip}
+a{color:var(--link)}
+code{font-size:14px;background:var(--panel);border:1px solid var(--line);border-radius:4px;padding:1px 5px;white-space:nowrap}
+h1,h2{font-family:"Red Hat Display",system-ui,sans-serif;letter-spacing:-.02em;line-height:1.1;margin:0}
+.band{padding:clamp(24px,4vw,44px) max(5vw,16px)}
+.wrap{max-width:1240px;margin:0 auto}
+header{background:#0b1f4b;color:#fff}
+header h1{font-size:clamp(28px,4vw,44px);text-wrap:balance;max-width:26ch}
+header p{margin:8px 0 0;color:#c9d4ee;max-width:72ch}
+.lanes{margin-top:30px;display:grid;gap:22px}
+.lane{display:grid;grid-template-columns:110px minmax(0,1fr);gap:12px;align-items:start}
+.lane .ln{font-weight:600;color:#c9d4ee;padding-top:16px}
+.flow{display:grid;grid-template-columns:repeat(var(--n),minmax(0,1fr))}
+.st{position:relative;padding-right:8px}
+.st .rail{height:8px;background:#5fd39a;margin-right:-8px;margin-top:8px}
+.st.slow .rail{background:#ffc04d}.st.stuck .rail{background:repeating-linear-gradient(90deg,#ff5c95 0 14px,#0b1f4b 14px 20px)}
+.st .dot{position:absolute;left:0;top:0;width:24px;height:24px;border-radius:50%;background:#fff;border:5px solid #5fd39a}
+.st.slow .dot{border-color:#ffc04d}.st.stuck .dot{border-color:#ff5c95}
+.st .n{font:700 clamp(24px,3vw,34px)/1 "Red Hat Display",sans-serif;margin-top:14px}
+.st .nm{font-weight:600;font-size:15px}
+.st .why{font-size:13px;color:#c9d4ee}
+.st.stuck .why{color:#ffb3cc}.st.slow .why{color:#ffe0a3}
+main section{border-top:1px solid var(--line)}
+h2{font-size:28px}
+.lede{color:var(--mut);margin:6px 0 18px;max-width:72ch}
+ol.moves{list-style:none;margin:0;padding:0;counter-reset:m}
+.moves li{counter-increment:m;display:grid;grid-template-columns:48px minmax(0,1fr) auto;gap:4px 16px;padding:16px 0;border-top:1px solid var(--line)}
+.moves li::before{content:counter(m);font:700 28px/1 "Red Hat Display";color:var(--bad);grid-row:span 3}
+.moves li.slow::before{color:var(--warn)}
+.moves .what{font-weight:600;font-size:18px}
+.moves .tag{font-size:13px;white-space:nowrap;color:var(--mut)}
+.moves .tag b{color:var(--bad)}.moves .slow .tag b{color:var(--warn)}
+.moves .why{color:var(--mut);grid-column:2/-1}
+.moves .do{grid-column:2/-1;font-size:15px}
+.lanepill{display:inline-block;font-size:12px;font-weight:600;border:1px solid currentColor;border-radius:99px;padding:0 7px;margin-right:6px;color:var(--mut)}
+details{border:1px solid var(--line);border-radius:8px;background:var(--panel);margin-bottom:10px}
+summary{cursor:pointer;padding:12px 16px;font-weight:600;min-height:44px;display:flex;gap:12px;align-items:center;flex-wrap:wrap}
+summary span{margin-left:auto;color:var(--ok);font-weight:500;font-size:14px}
+.ok{list-style:none;margin:0;padding:0 16px 12px}
+.ok li{padding:8px 0;border-top:1px solid var(--line);display:flex;gap:12px;justify-content:space-between;flex-wrap:wrap}
+.ok li span{color:var(--mut);font-size:14px}
+.note{font-size:13px;color:var(--mut)}
+.scroll{overflow-x:auto}
+.fig{position:relative;min-height:260px}.fig>svg{position:absolute;inset:0;width:100%;height:100%}
+svg text{font:13px "Red Hat Text",sans-serif;fill:var(--mut);paint-order:stroke;stroke:var(--bg);stroke-width:4px}
+.two{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,480px),1fr));gap:32px}
+h3{font:600 17px "Red Hat Display",sans-serif;margin:0 0 8px}
+.key{display:flex;flex-wrap:wrap;gap:6px 14px;font-size:13px;color:var(--mut);margin-top:8px}
+.key i{display:inline-block;width:12px;height:12px;border-radius:3px;margin-right:5px;vertical-align:-1px}
+table.fl{border-collapse:collapse;width:100%}
+.fl th,.fl td{padding:10px 12px;border-bottom:1px solid var(--line);text-align:left;vertical-align:top}
+.fl th{font-size:13px;color:var(--mut);font-weight:600}
+.fl td.num{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
+.fl .t{white-space:nowrap}
+.pill{font-size:13px;font-weight:600;border:1px solid currentColor;border-radius:99px;padding:1px 8px;white-space:nowrap}
+.p-stale{color:var(--bad)}.p-moving{color:var(--ok)}
+.fl .sm{display:block;color:var(--mut);font-size:14px}
+@media(max-width:760px){.lane{grid-template-columns:minmax(0,1fr)}.lane .ln{padding-top:0}.flow{grid-template-columns:repeat(2,minmax(0,1fr));row-gap:16px}.st .rail{margin-right:0}}
+@media(max-width:600px){.moves li{grid-template-columns:36px minmax(0,1fr)}.moves .tag{grid-column:2}}
+</style>
+</head>
+<body>
+<header class="band"><div class="wrap">
+<h1 id="finding"></h1>
+<p id="sub"></p>
+<div class="lanes" id="lanes"></div>
+</div></header>
+
+<main>
+<section class="band"><div class="wrap">
+<h2>Your moves, in order</h2>
+<p class="lede">Only what needs you, across all repos and both lanes. Ranked: P0 and "blocks other work" first, then by how much it frees.</p>
+<ol class="moves" id="moves"></ol>
+</div></section>
+
+<section class="band"><div class="wrap">
+<h2>In flight: how old is the work?</h2>
+<p class="lede">Each dot is a ticket in an active stage; its height is how long it has been there. The bands come from your own history: 85% and 95% of past tickets left the stage within that time. A dot above the bands with nobody on it is stale, and only that one becomes a move.</p>
+<div class="fig" id="aging" style="min-height:320px"></div>
+<details style="margin-top:14px"><summary>Runs and tickets in flight, as a table<span>4 rows</span></summary><div class="scroll" style="padding:0 16px 12px"><table class="fl" id="fl"></table></div></details>
+</div></section>
+
+<section class="band"><div class="wrap">
+<h2>Is the system keeping up?</h2>
+<p class="lede" id="arrLede"></p>
+<div class="two">
+<div><h3>Created vs closed per week</h3><div class="fig" id="arr"></div></div>
+<div><h3>Cumulative flow, last 8 weeks</h3><div class="fig" id="cfd"></div><div class="key" id="cfdkey"></div></div>
+</div>
+</div></section>
+
+<section class="band"><div class="wrap">
+<h2>All fine</h2>
+<p class="lede">Nothing to do here.</p>
+<div id="okl"></div>
+</div></section>
+<p class="band note" style="padding-top:0">Mockup v5 for optivem/claude-skills#664 and #670. The moves come from today's real tickets and runs; stage counts, pipeline names, the aging dots and all history are sample.</p>
+</main>
+
+<script>
+{
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const lanes=[
+ {nm:'Pipelines',st:[
+  {nm:'Green',n:4,s:'ok',why:'of 7 repos'},
+  {nm:'Red, being fixed',n:2,s:'ok',why:'Pipeline red Bug + run on it'},
+  {nm:'Red, nobody on it',n:1,s:'stuck',why:'shop commit-stage, 3 h'},
+  {nm:'Not watched',n:1,s:'slow',why:'optivem-testing: no pipeline-bug.yml'}]},
+ {nm:'Features',st:[
+  {nm:'Intake',n:143,s:'stuck',why:'refine run #81 stalled'},
+  {nm:'Backlog',n:37,s:'ok',why:'triaged'},
+  {nm:'Ready',n:6,s:'stuck',why:'nobody implementing'},
+  {nm:'In progress',n:4,s:'slow',why:'1 stale: claude-skills#612'},
+  {nm:'Review · QA',n:0,s:'ok',why:'empty'},
+  {nm:'Done this week',n:23,s:'ok',why:'17 last week'}]}];
+document.getElementById('lanes').innerHTML=lanes.map(l=>`<div class="lane"><div class="ln">${l.nm}</div><div class="flow" style="--n:${l.st.length}">${l.st.map(x=>`<div class="st ${x.s==='ok'?'':x.s}"><div class="rail"></div><div class="dot"></div><div class="n">${x.n}</div><div class="nm">${esc(x.nm)}</div><div class="why">${esc(x.why)}</div></div>`).join('')}</div></div>`).join('');
+
+const moves=[
+ {s:'stuck',lane:'Pipelines',what:'Get shop commit-stage green',why:'Red for 3 h with no implement run to pick up its Pipeline red Bug. Every shop release waits on it.',tag:'blocks all shop releases',do:'Run <code>/optivem:implement --repo shop</code>: red pipelines go first.'},
+ {s:'stuck',lane:'Features',what:'Resume or close the refine run #81',why:'Started 12:06 on VALENTINA_DESK, 0 of 21 tickets done, no update since. Intake keeps growing while it holds them.',tag:'frees 21 tickets',do:'Open <a href="https://github.com/optivem/home/issues/81">optivem/home#81</a>: rerun <code>/optivem:refine</code> or close it.'},
+ {s:'stuck',lane:'Decision',what:'Decide: rename optivem/home?',why:'claude-skills#434 (P0) adds the homeRepo setting named after it; renaming later means renaming the setting too.',tag:'unblocks 1 P0',do:'Answer on <a href="https://github.com/optivem/home/issues/52">optivem/home#52</a>, or run <code>/optivem:unblock</code>.'},
+ {s:'stuck',lane:'Features',what:'Start an implement run',why:'6 tickets are ready and nothing is pulling them.',tag:'moves 6 tickets',do:'Run <code>/optivem:implement</code>.'},
+ {s:'slow',lane:'Features',what:'Pick up or release claude-skills#612',why:'In progress for 4.5 days, past the 95% band (4 days), and no open run holds it. Probably left behind by a run that ended.',tag:'stale ticket',do:'Run <code>/optivem:implement</code> (it resumes shipped-but-unverified tickets), or move it back to Ready.'},
+ {s:'stuck',lane:'Release',what:'Release Optivem.Testing 1.1.10',why:'shop#274 waits on it; unblock run #80 could not finish without it.',tag:'unblocks shop#274',do:'See <a href="https://github.com/optivem/optivem-testing/issues/7">optivem-testing#7</a>.'},
+ {s:'slow',lane:'Setup',what:'Watch optivem-testing\'s pipelines, reload the plugin',why:'optivem-testing has no pipeline-bug.yml, so a red pipeline there is never filed. Sessions still run plugin 2.25.1; 2.27.0 is installed.',tag:'affects every run',do:'Run <code>/reload-plugins</code>, then <code>/optivem:setup</code> in optivem-testing. Then tick <a href="https://github.com/optivem/home/issues/56">optivem/home#56</a>.'}];
+document.getElementById('moves').innerHTML=moves.map(m=>`<li class="${m.s}"><div class="what">${esc(m.what)}</div><div class="tag"><span class="lanepill">${esc(m.lane)}</span><b>${esc(m.tag)}</b></div><div class="why">${esc(m.why)}</div><div class="do">${m.do}</div></li>`).join('');
+
+const stuckN=moves.length;
+document.getElementById('finding').textContent=`${stuckN} things need you; the top one blocks every shop release`;
+document.getElementById('sub').textContent='A red shop pipeline has nobody on it, the refine run stalled, and ready work isn\'t being pulled. Everything else is running.';
+
+const fl=[
+ {k:'Refine run',ref:'home#81',url:'https://github.com/optivem/home/issues/81',what:'21 tickets from intake',prog:'0/21',where:'VALENTINA_DESK',started:'12:06',upd:'12:06',stale:true},
+ {k:'Unblock run',ref:'home#80',url:'https://github.com/optivem/home/issues/80',what:'questions and human tickets',prog:'2/4',where:'VALENTINA_DESK',started:'11:55',upd:'12:37',stale:false},
+ {k:'Implement run',ref:'home#79',url:'https://github.com/optivem/home/issues',what:'shop#281, greeter#14 (red pipelines)',prog:'1/2',where:'cloud',started:'11:20',upd:'12:44',stale:false},
+ {k:'Ticket in progress',ref:'claude-skills#612',url:'https://github.com/optivem/claude-skills/issues',what:'held by no open run',prog:'3/7 steps',where:'',started:'Dec 8',upd:'Dec 8',stale:true}];
+document.getElementById('fl').innerHTML=`<thead><tr><th>What</th><th>Working on</th><th style="text-align:right">Progress</th><th>Started</th><th>Last update</th><th></th></tr></thead><tbody>${fl.map(f=>`<tr><td><a href="${f.url}">${esc(f.ref)}</a><span class="sm">${esc(f.k)}${f.where?' · '+esc(f.where):''}</span></td><td>${esc(f.what)}</td><td class="num">${esc(f.prog)}</td><td class="t">${esc(f.started)}</td><td class="t">${esc(f.upd)}</td><td><span class="pill ${f.stale?'p-stale':'p-moving'}">${f.stale?'stale':'moving'}</span></td></tr>`).join('')}</tbody>`;
+
+const NS='http://www.w3.org/2000/svg';
+const plot=(id,fn)=>{const el=document.getElementById(id);const go=()=>{const W=el.clientWidth,H=el.clientHeight;el.innerHTML=`<svg xmlns="${NS}" viewBox="0 0 ${W} ${H}" role="img">${fn(W,H)}</svg>`;};const ro=new ResizeObserver(go);ro.observe(el);};
+const css=v=>getComputedStyle(document.body).getPropertyValue(v).trim();
+
+/* aging WIP: days in stage, bands from history (sample) */
+const cols=[
+ {nm:'Ready (waiting)',p85:5,p95:9,items:[['shop#290',2,true],['claude-skills#640',6,true],['greeter#11',11,false]]},
+ {nm:'In progress',p85:2,p95:4,items:[['shop#281',0.2,true],['greeter#14',1.1,true],['gh-optivem#58',2.5,true],['claude-skills#612',4.5,false]]},
+ {nm:'Review · QA',p85:1,p95:2,items:[['greeter#9',1.4,true]]}];
+plot('aging',(W,H)=>{const m={l:44,r:16,t:12,b:34},mx=12,cw=(W-m.l-m.r)/cols.length,y=v=>m.t+(H-m.t-m.b)*(1-Math.min(v,mx)/mx);
+ let s='';[0,3,6,9,12].forEach(t=>{s+=`<line x1="${m.l}" x2="${W-m.r}" y1="${y(t)}" y2="${y(t)}" stroke="${css('--line')}"/><text x="${m.l-8}" y="${y(t)+4}" text-anchor="end">${t}d</text>`;});
+ cols.forEach((c,i)=>{const x0=m.l+i*cw+8,w=cw-16;
+  s+=`<rect x="${x0}" y="${y(c.p85)}" width="${w}" height="${y(0)-y(c.p85)}" fill="#5fd39a" opacity=".16"/><rect x="${x0}" y="${y(c.p95)}" width="${w}" height="${y(c.p85)-y(c.p95)}" fill="#ffc04d" opacity=".2"/>`;
+  s+=`<text x="${x0+w/2}" y="${H-10}" text-anchor="middle" style="font-weight:600;fill:${css('--ink')}">${c.nm}</text>`;
+  c.items.forEach((it,j)=>{const cx=x0+w*(j+1)/(c.items.length+1),cy=y(it[1]),over=it[1]>c.p95,col=over&&!it[2]?css('--bad'):over?css('--warn'):css('--ink');
+   s+=`<circle cx="${cx}" cy="${cy}" r="${over?8:6}" fill="${it[2]?col:'none'}" stroke="${col}" stroke-width="2.5"/><text x="${cx+12}" y="${cy+4}">${esc(it[0])}${over&&!it[2]?' · stale, nobody on it':''}</text>`;});});
+ return s;});
+
+/* arrivals vs departures (sample) */
+const wk=['Oct 20','Oct 27','Nov 3','Nov 10','Nov 17','Nov 24','Dec 1','Dec 8'],cre=[28,31,35,30,42,38,45,41],clo=[25,27,22,30,26,24,29,23];
+const gap=cre.reduce((a,b)=>a+b,0)-clo.reduce((a,b)=>a+b,0);
+document.getElementById('arrLede').textContent=`No. Over 8 weeks ${gap} more tickets were created than closed, so intake keeps growing. No single move fixes that: triage harder, close what has no trigger, or pull more into implement.`;
+plot('arr',(W,H)=>{const m={l:36,r:70,t:12,b:28},mx=50,x=i=>m.l+(W-m.l-m.r)*i/(wk.length-1),y=v=>m.t+(H-m.t-m.b)*(1-v/mx);
+ let s='';[0,25,50].forEach(t=>{s+=`<line x1="${m.l}" x2="${W-m.r}" y1="${y(t)}" y2="${y(t)}" stroke="${css('--line')}"/><text x="${m.l-6}" y="${y(t)+4}" text-anchor="end">${t}</text>`;});
+ const step=W<520?3:1;wk.forEach((w,i)=>{if(i%step===0||i===wk.length-1)s+=`<text x="${x(i)}" y="${H-8}" text-anchor="middle">${w}</text>`;});
+ s+=`<path d="${cre.map((v,i)=>`${i?'L':'M'}${x(i)},${y(v)}`).join('')}" fill="none" stroke="${css('--bad')}" stroke-width="3"/>`;
+ s+=`<path d="${clo.map((v,i)=>`${i?'L':'M'}${x(i)},${y(v)}`).join('')}" fill="none" stroke="${css('--ok')}" stroke-width="3"/>`;
+ const L=wk.length-1;s+=`<text x="${x(L)+8}" y="${y(cre[L])+4}" style="fill:${css('--bad')};font-weight:600">created ${cre[L]}</text><text x="${x(L)+8}" y="${y(clo[L])+4}" style="fill:${css('--ok')};font-weight:600">closed ${clo[L]}</text>`;
+ return s;});
+
+/* cumulative flow (sample) */
+const bands=[['Done','#5fd39a',[25,52,74,104,130,154,183,206]],['Review · QA','#7b4dff',[1,1,0,1,0,1,0,0]],['In progress','#0a5cff',[2,3,2,2,1,2,1,1]],['Ready','#1fa463',[8,7,9,6,7,5,6,6]],['Backlog','#8fd3ff',[30,31,33,34,35,36,36,37]],['Intake','#ff8a3d',[60,70,82,90,104,118,130,143]]];
+document.getElementById('cfdkey').innerHTML=bands.slice().reverse().map(b=>`<span><i style="background:${b[1]}"></i>${b[0]}</span>`).join('');
+plot('cfd',(W,H)=>{const m={l:40,r:12,t:12,b:28},tot=wk.map((_,i)=>bands.reduce((a,b)=>a+b[2][i],0)),mx=Math.ceil(Math.max(...tot)/100)*100,x=i=>m.l+(W-m.l-m.r)*i/(wk.length-1),y=v=>m.t+(H-m.t-m.b)*(1-v/mx);
+ let s='',base=wk.map(()=>0);
+ bands.forEach(b=>{const top=base.map((v,i)=>v+b[2][i]);s+=`<path d="${top.map((v,i)=>`${i?'L':'M'}${x(i)},${y(v)}`).join('')}${base.map((v,i)=>`L${x(i)},${y(v)}`).reverse().join('')}Z" fill="${b[1]}" opacity=".85"/>`;base=top;});
+ [0,mx/2,mx].forEach(t=>{s+=`<text x="${m.l-6}" y="${y(t)+4}" text-anchor="end">${t}</text>`;});
+ const step=W<520?3:1;wk.forEach((w,i)=>{if(i%step===0||i===wk.length-1)s+=`<text x="${x(i)}" y="${H-8}" text-anchor="middle">${w}</text>`;});
+ s+=`<text x="${x(wk.length-1)-8}" y="${y(tot[wk.length-1]-70)}" text-anchor="end" style="fill:${css('--ink')};font-weight:600">Intake band widening</text>`;
+ return s;});
+
+const ok=[
+ {t:'Pipelines being fixed',s:'2 red, each with a Bug and a run on it',items:[['shop · acceptance-stage','shop#281 · implement run on it'],['greeter · qa-stage','greeter#14 · implement run on it']]},
+ {t:'Green pipelines',s:'4 repos',items:[['home, claude-skills, gh-optivem, actions','last run green']]},
+ {t:'Parked',s:'40 deferred · none due',items:[['Review them','/optivem:triage']]},
+ {t:'Totals',s:'257 open across 7 repos',items:[['shop','106'],['claude-skills','79'],['gh-optivem','41'],['home','14'],['greeter','10'],['actions','5'],['optivem-testing','2']]}];
+document.getElementById('okl').innerHTML=ok.map(o=>`<details><summary>${esc(o.t)}<span>${esc(o.s)}</span></summary><ul class="ok">${o.items.map(i=>`<li>${esc(i[0])}<span>${esc(i[1])}</span></li>`).join('')}</ul></details>`).join('');
+}
+</script>
+</body>
+</html>
