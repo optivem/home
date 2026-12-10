@@ -19,9 +19,11 @@ To see the workspace dashboard, build it locally. From this repo's clone run:
 bash scripts/build-dashboard.sh [<repo>...]
 ```
 
-It writes `site/index.html` (git-ignored); open that file in a browser. Name repos to build only those, e.g. `greeter` for a quick test. A run over all the `scope.json` repos takes about 7 minutes (the repos are read in parallel, measured 2026-12-09 on Windows). It uses your `gh` login, so it needs no token of its own. Ticket statuses come from the status labels; the Project boards are ignored.
+It writes `site/index.html` (git-ignored); open that file in a browser. Name repos to build only those, e.g. `greeter` for a quick test. A run over all the `scope.json` repos takes about 10 seconds and 80 GitHub calls (measured 2026-12-10). It uses your `gh` login, so it needs no token of its own. Ticket statuses come from the status labels; the Project boards are ignored.
 
-Publishing it (Cloudflare Pages, refreshed every 2 hours) is paused: the [dashboard](.github/workflows/dashboard.yml) and [dashboard-build-check](.github/workflows/dashboard-build-check.yml) workflows are disabled until [#46](https://github.com/optivem/home/issues/46) and [#50](https://github.com/optivem/home/issues/50) resume.
+It writes `site/index.html`, the **Optivem Flow** page: ten checks (Setup, Watchers, Trunk, Stale, Blocked, Waiting on you, Ready to build, Not triaged, To refine, Deferred), each with a status circle, a count and the one command that fixes it, then the ticket counts. Next to it, `site/calls.log` lists every GitHub call the build made (about 80 for the 7 repos). Which workflows it reads per repo is the `dashboard.readList` setting in [.claude/optivem.json](.claude/optivem.json).
+
+Cloudflare Pages builds and publishes it every 2 hours (the [dashboard](.github/workflows/dashboard.yml) workflow pings its deploy hook); [dashboard-build-check](.github/workflows/dashboard-build-check.yml) runs the same build on GitHub so a broken build shows up there.
 
 The page itself comes from the plugin's `dashboard.sh`; for what it shows and its own flags, see the **Dashboard** line in the [plugin README](https://github.com/optivem/claude-skills/blob/main/README.md).
 

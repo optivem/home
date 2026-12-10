@@ -5,7 +5,9 @@
 #   bash scripts/build-dashboard.sh [<repo>...]     (uses your gh login when GH_TOKEN is unset)
 # <repo>: only these scope.json repos (e.g. greeter, for a quick test); default: all of scope.json.
 #
-# Only what is specific to home lives here: the tracking repo, the plugin settings and the output folder.
+# Only what is specific to home lives here: the tracking repo, the plugin settings and the output folder. Which
+# workflows the page reads per repo is home's `dashboard.readList` setting (.claude/optivem.json), read from the
+# home copy below: it keeps a build at about 80 GitHub calls.
 # The general steps come from the plugin (optivem/claude-skills): dashboard-setup.sh fetches missing tools and
 # clones the scope.json repos side by side, dashboard.sh reads them and renders the page.
 #
@@ -77,4 +79,6 @@ HOME="$ws/home" bash "$ws/plugin/scripts/dashboard.sh" -C "$home" "${scope[@]}" 
 
 rm -rf "$out_dir" && mkdir -p "$out_dir"
 cp "$ws/out/index.html" "$out_dir/index.html"
-echo "build-dashboard: no read errors; wrote site/index.html"
+# calls.log: every GitHub call of this build, linked from the page's footer (optivem/claude-skills#676).
+cp "$ws/out/calls.log" "$out_dir/calls.log" || die "dashboard.sh wrote no calls.log next to the page"
+echo "build-dashboard: no read errors; wrote site/index.html and site/calls.log ($(grep -c "$(printf '\t')" "$out_dir/calls.log") calls)"
