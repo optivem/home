@@ -32,7 +32,7 @@ tracking_repo="optivem/hq"
 
 ws="$(mktemp -d)"
 trap 'rm -rf "$ws"' EXIT
-mkdir -p "$ws/bin" "$ws/root" "$ws/out" "$ws/tsv"
+mkdir -p "$ws/bin" "$ws/root" "$ws/out"
 export PATH="$ws/bin:$PATH"
 
 # Tools: the Cloudflare build image may lack gh and jq; fetch pinned Linux builds when missing.
@@ -70,35 +70,17 @@ gh repo clone optivem/claude-skills "$ws/plugin" -- --depth 1 --branch "$plugin_
   || die "could not get the plugin scripts (optivem/claude-skills $plugin_ref)"
 echo "build-dashboard: plugin $(jq -r .version "$ws/plugin/.claude-plugin/plugin.json" | tr -d '\r') at $(git -C "$ws/plugin" rev-parse --short HEAD)"
 
-# The user-level plugin settings the dashboard depends on, in throwaway HOMEs so a local run never
-# touches ~/.claude: the board's review status, and the tracking repo of implement runs. Only the
-# first repo's read also reads the runs (strategyRepo); the others skip them (none).
+# The user-level plugin settings the dashboard depends on, in a throwaway HOME so a local run never
+# touches ~/.claude: the tracking repo of implement runs, statuses from labels and the review status.
 # actionsStatusCommand stays unset, so the plugin's actions.sh reads the pipelines.
-for h in runs norun; do
-  mkdir -p "$ws/home-$h/.claude"
-  [ "$h" = runs ] && t="$tracking_repo" || t=none
-  printf '{ "strategyRepo": "%s", "repoBoard": "none", "statuses": { "inReview": "In Review" } }\n' "$t" > "$ws/home-$h/.claude/optivem.json"
-done
+mkdir -p "$ws/home/.claude"
+printf '{ "strategyRepo": "%s", "repoBoard": "none", "statuses": { "inReview": "In Review" } }\n' "$tracking_repo" > "$ws/home/.claude/optivem.json"
 
-# Read the repos in parallel: one status.sh per repo (each takes 1-3 minutes, mostly the pipelines),
-# so the build takes as long as the slowest repo, not the sum. The plugin's dashboard.sh reads them one
-# after the other; it then renders the combined output (--from-tsv).
-pids=()
-for i in "${!repos[@]}"; do
-  [ "$i" -eq 0 ] && h=runs || h=norun
-  ( HOME="$ws/home-$h" bash "$ws/plugin/scripts/status.sh" -C "$ws/root/home" --repo "optivem/${repos[$i]}" \
-      >"$ws/tsv/$i.tsv" 2>"$ws/tsv/$i.err" ) &
-  pids+=($!)
-done
-failed=""
-for i in "${!pids[@]}"; do
-  wait "${pids[$i]}" || failed+=" ${repos[$i]} ($(tr -d '\r' <"$ws/tsv/$i.err" | head -n1))"
-done
-[ -z "$failed" ] || die "status.sh failed for:$failed"
-for i in "${!repos[@]}"; do cat "$ws/tsv/$i.tsv"; done >"$ws/status.tsv"
-
-HOME="$ws/home-runs" bash "$ws/plugin/scripts/dashboard.sh" -C "$ws/root/home" -o "$ws/out/index.html" --json \
-  --from-tsv "$ws/status.tsv" --scope-text "${#repos[@]} repos from scope.json" \
+# The plugin's dashboard.sh reads the repos in parallel (status.sh) and renders the page: scope.json's
+# repos by default, else the named ones.
+scope=()
+if [ $# -gt 0 ]; then for r in "${repos[@]}"; do scope+=(--repo "$r"); done; fi
+HOME="$ws/home" bash "$ws/plugin/scripts/dashboard.sh" -C "$ws/root/home" "${scope[@]}" -o "$ws/out/index.html" --json \
   --generated "$(date -u '+%Y-%m-%d %H:%M UTC')" \
   || die "dashboard.sh failed"
 

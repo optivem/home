@@ -27,8 +27,7 @@ jobs:
     timeout-minutes: 5
     steps:
       - name: Ping Cloudflare Pages to rebuild
-        env:
-          HOOK: ${{ secrets.CF_DEPLOY_HOOK }}
-        run: |
-          test -n "$HOOK" || { echo "::error::CF_DEPLOY_HOOK secret is not set on optivem/home (Cloudflare: the Pages project's Settings > Builds > Deploy hooks)"; exit 1; }
-          curl -fsS -X POST "$HOOK" -o /dev/null -w "deploy hook POST -> HTTP %{http_code}\n"
+        uses: optivem/actions/ping-deploy-hook@v1
+        with:
+          hook-url: ${{ secrets.CF_DEPLOY_HOOK }}
+          hook-name: 'CF_DEPLOY_HOOK secret on optivem/home (Cloudflare: the Pages project''s Settings > Builds > Deploy hooks)'
