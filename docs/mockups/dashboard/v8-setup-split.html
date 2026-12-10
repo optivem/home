@@ -1,0 +1,207 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Workspace dashboard mockup v8</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Red+Hat+Display:wght@500;700&family=Red+Hat+Text:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#070f26);--ink:light-dark(#0b1630,#e7ecf7);--mut:light-dark(#4f5b73,#a3aec4);--line:light-dark(#dfe4ee,#1f2b4a);--panel:light-dark(#f5f7fb,#0d1834);--bad:light-dark(#c40d52,#ff5c95);--warn:light-dark(#8a5a00,#ffc04d);--ok:light-dark(#1d7a46,#5fd39a);--link:light-dark(#0a4fd6,#8fb8ff);--off:light-dark(#8a93a6,#5d6880)}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 "Red Hat Text",system-ui,sans-serif;overflow-x:clip}
+a{color:var(--link)}
+code{font-size:14px;background:var(--panel);border:1px solid var(--line);border-radius:4px;padding:1px 5px}
+h1,h2{font-family:"Red Hat Display",system-ui,sans-serif;letter-spacing:-.02em;line-height:1.1;margin:0}
+.band{padding:clamp(24px,4vw,44px) max(5vw,16px)}
+.wrap{max-width:1240px;margin:0 auto}
+header{border-bottom:1px solid var(--line)}
+.top{display:flex;gap:16px;align-items:flex-start;justify-content:space-between;flex-wrap:wrap}
+.refresh{font:600 15px "Red Hat Text",sans-serif;min-height:44px;padding:0 18px;border-radius:8px;border:1px solid var(--line);background:var(--panel);color:var(--ink);cursor:pointer}
+.refresh:disabled{opacity:.6;cursor:progress}
+header h1{font-size:clamp(28px,4vw,44px);text-wrap:balance;max-width:30ch}
+header p{margin:8px 0 0;color:var(--mut);max-width:72ch}
+.tally{display:flex;gap:8px;margin-top:18px;flex-wrap:wrap}
+.tally span{display:inline-flex;align-items:center;gap:6px;font-weight:600;font-size:14px;border:1px solid var(--line);border-radius:99px;padding:3px 12px}
+.tally i{width:10px;height:10px;border-radius:50%}
+main section{border-top:1px solid var(--line)}
+h2{font-size:28px}
+h3{font:600 17px "Red Hat Display",sans-serif;margin:0 0 8px}
+.lede{color:var(--mut);margin:6px 0 18px;max-width:72ch}
+.note{font-size:13px;color:var(--mut)}
+/* checks */
+.checks{border:1px solid var(--line);border-radius:10px;overflow:hidden}
+.ck{border-top:1px solid var(--line)}.ck:first-child{border-top:0}
+.ck>summary{list-style:none;cursor:pointer;display:grid;grid-template-columns:34px 28px minmax(0,190px) minmax(0,1fr) auto;gap:4px 14px;align-items:center;padding:14px 18px;min-height:52px}
+.ck>summary::-webkit-details-marker{display:none}
+.ck .no{font:700 18px "Red Hat Display";color:var(--mut)}
+.ck .lt{width:18px;height:18px;border-radius:50%;background:var(--ok)}
+.ck.red .lt{background:var(--bad);box-shadow:0 0 0 4px color-mix(in srgb,var(--bad) 22%,transparent)}
+.ck.amber .lt{background:var(--warn)}
+.ck .nm{font-weight:600;font-size:17px}
+.ck .one{color:var(--mut)}.ck.red .one{color:var(--ink)}
+.ck .when{font-size:13px;color:var(--mut);white-space:nowrap}
+.ck.red{background:color-mix(in srgb,var(--bad) 5%,var(--bg))}
+.ck.amber{background:color-mix(in srgb,var(--warn) 5%,var(--bg))}
+.body{padding:2px 18px 20px calc(18px + 34px + 28px + 28px);display:grid;gap:18px}
+.body h4{margin:0 0 6px;font-size:13px;text-transform:uppercase;letter-spacing:.06em;color:var(--mut)}
+.wrong{margin:0;max-width:78ch}
+ol.steps{margin:0;padding-left:22px;display:grid;gap:8px;max-width:84ch}
+.prop{font-size:12px;font-weight:600;border:1px solid var(--warn);color:var(--warn);border-radius:99px;padding:0 7px;margin-left:6px;white-space:nowrap}
+.built{font-size:12px;font-weight:600;border:1px solid var(--ok);color:var(--ok);border-radius:99px;padding:0 7px;margin-left:6px;white-space:nowrap}
+table.t{border-collapse:collapse;width:100%}
+.t th,.t td{padding:8px 10px;border-bottom:1px solid var(--line);text-align:left;vertical-align:top}
+.t th{font-size:13px;color:var(--mut);font-weight:600}
+.t td.num{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
+.t .sm{display:block;color:var(--mut);font-size:14px}
+.scroll{overflow-x:auto}
+.dot{display:inline-block;width:12px;height:12px;border-radius:50%;vertical-align:-1px}
+.d-ok{background:var(--ok)}.d-bad{background:var(--bad)}.d-warn{background:var(--warn)}.d-off{background:none;border:2px dashed var(--off)}
+.sub{font-size:14px;color:var(--mut)}
+/* flow line */
+.flow{display:grid;grid-template-columns:120px repeat(6,minmax(0,1fr));gap:0 10px;align-items:end}
+.flow .rowh{font-weight:600;color:var(--mut);font-size:14px;align-self:center}
+.col{padding-top:6px}
+.col .n{font:700 clamp(22px,2.6vw,32px)/1 "Red Hat Display",sans-serif}
+.col .nm{font-weight:600;font-size:15px;margin-top:2px}
+.col .lim{font-size:12px;color:var(--mut)}.col .lim.over{color:var(--bad);font-weight:600}
+.split{display:flex;height:12px;border-radius:3px;overflow:hidden;margin-top:8px;background:var(--line)}
+.split i{display:block;height:100%}
+.legend{font-size:13px;color:var(--mut);margin-top:6px;line-height:1.4}
+.exp{margin-top:14px;padding-top:12px;border-top:1px dashed var(--line)}
+.chip{display:inline-block;font-size:13px;font-weight:600;border-radius:6px;padding:2px 8px;margin:2px 4px 0 0}
+.c-bad{background:color-mix(in srgb,var(--bad) 16%,transparent);color:var(--bad)}
+.c-ok{background:color-mix(in srgb,var(--ok) 16%,transparent);color:var(--ok)}
+.key{display:flex;flex-wrap:wrap;gap:6px 14px;font-size:13px;color:var(--mut);margin-top:12px}
+.key i{display:inline-block;width:12px;height:12px;border-radius:3px;margin-right:5px;vertical-align:-1px}
+.fig{position:relative;min-height:260px}.fig>svg{position:absolute;inset:0;width:100%;height:100%}
+svg text{font:13px "Red Hat Text",sans-serif;fill:var(--mut);paint-order:stroke;stroke:var(--bg);stroke-width:4px}
+.three{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,360px),1fr));gap:32px}
+.repos td.none{color:var(--warn);font-style:italic}
+@media(max-width:860px){.ck>summary{grid-template-columns:28px 24px minmax(0,1fr) auto}.ck .one{grid-column:3/-1}.ck .no{grid-row:span 2}.body{padding-left:18px}.flow{grid-template-columns:repeat(2,minmax(0,1fr));gap:16px 12px}.flow .rowh{grid-column:1/-1}}
+.cost{font-size:12px;font-weight:600;color:var(--mut);border:1px solid var(--line);border-radius:99px;padding:0 7px;white-space:nowrap}
+.ck>summary{grid-template-columns:34px 28px minmax(0,170px) minmax(0,1fr) auto}
+@media(max-width:860px){.ck>summary{grid-template-columns:28px 24px minmax(0,1fr) auto}.ck .cost{display:none}}
+.setup{border:1px solid var(--line);border-radius:10px;padding:14px 18px}
+.setup>summary{list-style:none;cursor:pointer;display:flex;gap:12px;align-items:center;min-height:44px;font-weight:600;font-size:17px}
+.setup>summary::-webkit-details-marker{display:none}
+.setup .lt{width:18px;height:18px;border-radius:50%;background:var(--warn);flex:none}
+.setup.done .lt{background:var(--ok)}
+.t td.c,.t th.c{text-align:center}
+.na{color:var(--off)}
+.fixc{white-space:nowrap}
+</style>
+</head>
+<body>
+<header class="band"><div class="wrap">
+<div class="top"><h1 id="finding"></h1><a class="refresh" style="display:inline-flex;align-items:center;text-decoration:none" href="https://github.com/optivem/home/actions/workflows/dashboard.yml">Refresh now</a></div>
+<div class="tally" id="tally"></div>
+<p class="note">Built 12:44, every 15 min.</p>
+</div></header>
+
+<main>
+<section class="band"><div class="wrap">
+<h2>Setup</h2>
+<p class="lede">One-off: done once per repo and per computer, then it stays green.</p>
+<details class="setup" id="setup" open><summary><span class="lt"></span><span id="setupsum"></span></summary>
+<div class="scroll" style="margin-top:12px"><table class="t" id="setupgrid"></table></div>
+<p class="sub" style="margin:6px 0 0" id="setupok"></p>
+<h3 style="margin-top:22px">This computer <span class="prop">proposed</span></h3>
+<div class="scroll"><table class="t" id="machine"></table></div>
+<p class="sub" style="margin:6px 0 0">The page cannot see your computer: <code>/optivem:setup</code> would write what it found to <code>machines/&lt;name&gt;.json</code> in home, and the build reads it.</p>
+</details>
+</div></section>
+
+<section class="band"><div class="wrap">
+<h2>Checks</h2>
+<p class="lede">What is going on now, in order. Your phone gets a notification when a row turns red.</p>
+<div class="checks" id="checks"></div>
+</div></section>
+
+<section class="band"><div class="wrap"><details><summary style="cursor:pointer;font:700 22px 'Red Hat Display',sans-serif;min-height:44px">Flow</summary>
+<div style="margin-top:16px">
+<div class="flow" id="flow"></div>
+<div class="key" id="flowkey"></div>
+<h3 style="margin-top:28px">Per repo</h3>
+<div class="scroll"><table class="t repos" id="repos"></table></div>
+<div class="three" style="margin-top:32px">
+<div><h3>Created vs closed per week</h3><div class="fig" id="arr"></div></div>
+<div><h3>Cumulative flow</h3><div class="fig" id="cfd"></div><div class="key" id="cfdkey"></div></div>
+</div>
+</div></details>
+</div></section>
+
+<p class="band note" style="padding-top:0">This build: 28 calls in 41 s · 4,912 of 5,000 left, resets 13:00 · <a href="#">calls.log</a></p>
+<p class="band note" style="padding-top:0">Mockup v8 for optivem/claude-skills#670: v7 with less text, and the one-off setup (workflows exist, Actions enabled, labels, setup run on this computer) split from the ongoing checks. Real: the 11 repos, which have watchers, ticket counts, red pipelines, runs and tickets named. Sample: labels per repo, this computer, created/closed history.</p>
+</main>
+
+<script>
+{
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const P='<span class="prop">proposed</span>';
+const gh=q=>'https://github.com/issues?q='+encodeURIComponent(q);
+const iss=r=>{const [repo,n]=r.split('#');return `https://github.com/optivem/${repo}/issues/${n}`;};
+const dot=s=>s==='na'?'<span class="na">–</span>':`<span class="dot d-${s}" title="${s}"></span>`;
+
+/* setup: per repo. Actions on, pipeline watcher, sonar watcher, labels */
+const S=[['actions','ok','ok','na','bad'],['claude-skills','ok','ok','na','ok'],['courses','na','na','na','ok'],['gh-optivem','ok','ok','na','ok'],['greeter','ok','ok','ok','ok'],['home','ok','ok','na','ok'],['hq','na','na','na','ok'],['hub','ok','bad','na','ok'],['optivem-testing','ok','ok','na','bad'],['shop','ok','ok','na','bad'],['substack','na','na','na','ok']];
+const todo=S.filter(r=>r.slice(1).includes('bad'));
+document.getElementById('setupsum').textContent=`${todo.length} of ${S.length} repos need setup`;
+document.getElementById('setupgrid').innerHTML=`<thead><tr><th>Repo</th><th class="c">Actions on</th><th class="c">Pipeline watcher</th><th class="c">Sonar watcher</th><th class="c">Labels</th><th>Fix</th></tr></thead><tbody>${todo.map(r=>`<tr><td>${r[0]}</td>${r.slice(1).map(s=>`<td class="c">${dot(s)}</td>`).join('')}<td class="fixc">${r.slice(1).includes('bad')?`<code>/optivem:setup --repo ${r[0]}</code>`:''}</td></tr>`).join('')}</tbody>`;
+document.getElementById('setupok').textContent=`The other ${S.length-todo.length} repos are set up.`;
+document.getElementById('machine').innerHTML=`<thead><tr><th>Computer</th><th class="c">Plugin up to date</th><th class="c">Setup run</th><th class="c">All clones</th><th>Fix</th></tr></thead><tbody><tr><td>laptop</td><td class="c">${dot('bad')}</td><td class="c">${dot('ok')}</td><td class="c">${dot('ok')}</td><td><code>/reload-plugins</code></td></tr><tr><td>desktop</td><td class="c">${dot('ok')}</td><td class="c">${dot('ok')}</td><td class="c">${dot('ok')}</td><td></td></tr></tbody>`;
+
+const tk=list=>`<div class="scroll"><table class="t"><tbody>${list.map(t=>`<tr><td><a href="${iss(t[0])}">${esc(t[0])}</a></td><td>${esc(t[1])}<span class="sm">${esc(t[3]||'')}</span></td><td class="num">${esc(t[2])}</td></tr>`).join('')}</tbody></table></div>`;
+const checks=[
+ {nm:'Watchers',s:'red',one:'greeter sonar-findings failed its last run',fix:['Open the run: usually a token or permission problem.']},
+ {nm:'Trunk',s:'red',one:'shop, greeter, optivem-testing, hub are red',fix:['<code>/optivem:implement --repo shop</code>, then greeter, optivem-testing','hub has no watcher, so no ticket: see Setup'],
+  tickets:[['shop#291','Pipeline red: acceptance-stage','3 h'],['greeter#16','Pipeline red: acceptance-stage','5 h'],['optivem-testing#9','Pipeline red: release stages','1 d']],q:'is:open org:optivem in:title "Pipeline red"'},
+ {nm:'Stale',s:'red',one:'3 runs with no update; home#77 at 0/3',fix:['<code>/optivem:triage --stale</code> '+P,'Today: rerun the run\'s skill, or close the run ticket'],
+  tickets:[['home#81','Refine run','6 h'],['home#80','Unblock run','1 d'],['home#77','Implement run','8 h','0/3']],q:'is:open repo:optivem/home label:run'},
+ {nm:'Blocked',s:'amber',one:'shop#274 waits on optivem-testing#7',fix:['<code>/optivem:unblock</code>'],
+  tickets:[['shop#274','Use Optivem.Testing 1.1.10 assertions','3 d']],q:'is:open org:optivem label:stuck'},
+ {nm:'Waiting on you',s:'red',one:'1 decision, 1 release',fix:['Answer home#52, or <code>/optivem:unblock</code>','Release Optivem.Testing 1.1.10'],
+  tickets:[['home#52','Decide: rename optivem/home?','6 d','blocks claude-skills#434 (P0)'],['optivem-testing#7','Release Optivem.Testing 1.1.10','2 d','blocks shop#274']],q:'is:open org:optivem label:decision,human'},
+ {nm:'Flow',s:'amber',one:'92 Ready, 0 In progress; 77 not triaged',fix:['<code>/optivem:implement</code>','<code>/optivem:triage --repo courses</code>, <code>--repo hub</code>']},
+ {nm:'Deferred',s:'green',one:'none due'}];
+
+const red=checks.filter(c=>c.s==='red'),amb=checks.filter(c=>c.s==='amber'),grn=checks.filter(c=>c.s==='green');
+document.getElementById('finding').textContent=`${red[0].nm}: ${red[0].one}`;
+document.getElementById('tally').innerHTML=[['--warn',todo.length+' repos','setup'],['--bad',red.length,'red'],['--warn',amb.length,'amber'],['--ok',grn.length,'green']].map(t=>`<span><i style="background:var(${t[0]})"></i>${t[1]} ${t[2]}</span>`).join('');
+document.getElementById('checks').innerHTML=checks.map((c,i)=>{
+ const open=c.s!=='green';
+ const body=open?`<div class="body"><ol class="steps">${c.fix.map(s=>`<li>${s}</li>`).join('')}</ol>${c.tickets?`<div>${tk(c.tickets)}<p class="sub" style="margin:6px 0 0"><a href="${gh(c.q)}">All on GitHub</a></p></div>`:''}</div>`:'';
+ return `<details class="ck ${c.s}"${open?' open':''}><summary><span class="no">${i+1}</span><span class="lt" aria-label="${c.s}"></span><span class="nm">${esc(c.nm)}</span><span class="one">${esc(c.one)}</span><span class="when">12:44</span></summary>${body}</details>`;}).join('');
+/* flow line: real totals from the build of Dec 10 */
+const SUB={plain:['plain','#5fd39a'],deferred:['deferred','#8fa0bf'],decision:['decision / human','#ffc04d'],stuck:['stuck','#ff5c95']};
+const sts=[{nm:'No status',n:77,split:{plain:77},why:'not triaged'},{nm:'Backlog',n:213,split:{plain:173,deferred:38,decision:2},why:''},{nm:'Ready',n:92,split:{plain:91,stuck:1},why:''},{nm:'In progress',n:0,split:{},why:'nothing pulling'},{nm:'Review · QA',n:0,split:{},why:'empty'}];
+const exp=[[],[],[['shop#291','bad'],['greeter#16','bad'],['optivem-testing#9','bad']],[],[]];
+document.getElementById('flow').style.gridTemplateColumns='120px repeat(5,minmax(0,1fr))';
+document.getElementById('flow').innerHTML='<div class="rowh">Tickets</div>'+sts.map(s=>{const parts=Object.entries(s.split);return `<div class="col"><div class="n">${s.n}</div><div class="nm">${esc(s.nm)}</div><div class="split">${parts.map(([k,v])=>`<i style="width:${100*v/s.n}%;background:${SUB[k][1]}"></i>`).join('')}</div><div class="legend">${parts.length>1?parts.map(([k,v])=>`${v} ${SUB[k][0]}`).join(' · '):esc(s.why||'')}</div></div>`;}).join('')
+ +'<div class="rowh exp">Expedite</div>'+exp.map(e=>`<div class="exp">${e.length?e.map(x=>`<a class="chip c-${x[1]}" href="${iss(x[0])}">${esc(x[0])}</a>`).join(''):'<span class="sub">–</span>'}</div>`).join('');
+document.getElementById('flowkey').innerHTML=Object.values(SUB).map(v=>`<span><i style="background:${v[1]}"></i>${v[0]}</span>`).join('')+'<span><i style="background:var(--bad)"></i>expedite, nobody on it</span>';
+const rows=[['actions',1,1,3,'pass'],['claude-skills',0,63,27,'pass'],['courses',42,8,0,'none'],['gh-optivem',1,38,2,'pass'],['greeter',0,3,7,'fail'],['home',0,12,0,'pass'],['hq',1,22,0,'none'],['hub',21,1,0,'fail'],['optivem-testing',0,1,1,'fail'],['shop',11,43,52,'fail'],['substack',0,21,0,'none']];
+document.getElementById('repos').innerHTML=`<thead><tr><th>Repo</th><th>Pipelines</th><th style="text-align:right">No status</th><th style="text-align:right">Backlog</th><th style="text-align:right">Ready</th><th style="text-align:right">In progress</th></tr></thead><tbody>${rows.map(r=>`<tr><td>${r[0]}</td><td><span class="dot d-${r[4]==='pass'?'ok':r[4]==='fail'?'bad':'off'}"></span> ${r[4]==='none'?'no pipelines':r[4]}</td>${[1,2,3].map(i=>`<td class="num">${r[i]}</td>`).join('')}<td class="num">0</td></tr>`).join('')}</tbody>`;
+
+const NS='http://www.w3.org/2000/svg';
+const plot=(id,fn)=>{const el=document.getElementById(id);const go=()=>{const W=el.clientWidth,H=el.clientHeight;if(!W)return;el.innerHTML=`<svg xmlns="${NS}" viewBox="0 0 ${W} ${H}" role="img">${fn(W,H)}</svg>`;};new ResizeObserver(go).observe(el);};
+const css=v=>getComputedStyle(document.body).getPropertyValue(v).trim();
+const wk=['Oct 20','Oct 27','Nov 3','Nov 10','Nov 17','Nov 24','Dec 1','Dec 8'],cre=[28,31,35,30,42,38,45,44],clo=[25,27,22,30,26,24,29,23];
+const xs=(W,m)=>i=>m.l+(W-m.l-m.r)*i/(wk.length-1);
+const wkLabels=(W,H,x)=>{const step=W<520?3:1;return wk.map((w,i)=>(i%step===0||i===wk.length-1)?`<text x="${x(i)}" y="${H-8}" text-anchor="middle">${w}</text>`:'').join('');};
+plot('arr',(W,H)=>{const m={l:36,r:76,t:12,b:28},mx=50,x=xs(W,m),y=v=>m.t+(H-m.t-m.b)*(1-v/mx);
+ let s='';[0,25,50].forEach(t=>{s+=`<line x1="${m.l}" x2="${W-m.r}" y1="${y(t)}" y2="${y(t)}" stroke="${css('--line')}"/><text x="${m.l-6}" y="${y(t)+4}" text-anchor="end">${t}</text>`;});
+ s+=wkLabels(W,H,x);
+ [[cre,'--bad','created'],[clo,'--ok','closed']].forEach(([d,c,l])=>{s+=`<path d="${d.map((v,i)=>`${i?'L':'M'}${x(i)},${y(v)}`).join('')}" fill="none" stroke="${css(c)}" stroke-width="3"/><text x="${x(wk.length-1)+8}" y="${y(d[wk.length-1])+4}" style="fill:${css(c)};font-weight:600">${l} ${d[wk.length-1]}</text>`;});
+ return s;});
+const bands=[['In progress','#0a5cff',[2,3,2,2,1,2,1,0]],['Ready','#1fa463',[60,64,70,75,80,84,88,92]],['Backlog','#8fd3ff',[190,194,198,202,205,208,210,213]],['No status','#ff8a3d',[40,45,50,55,60,66,72,77]]];
+document.getElementById('cfdkey').innerHTML=bands.slice().reverse().map(b=>`<span><i style="background:${b[1]}"></i>${b[0]}</span>`).join('');
+plot('cfd',(W,H)=>{const m={l:40,r:12,t:12,b:28},tot=wk.map((_,i)=>bands.reduce((a,b)=>a+b[2][i],0)),mx=Math.ceil(Math.max(...tot)/100)*100,x=xs(W,m),y=v=>m.t+(H-m.t-m.b)*(1-v/mx);
+ let s='',base=wk.map(()=>0);
+ bands.forEach(b=>{const top=base.map((v,i)=>v+b[2][i]);s+=`<path d="${top.map((v,i)=>`${i?'L':'M'}${x(i)},${y(v)}`).join('')}${base.map((v,i)=>`L${x(i)},${y(v)}`).reverse().join('')}Z" fill="${b[1]}" opacity=".85"/>`;base=top;});
+ [0,mx/2,mx].forEach(t=>{s+=`<text x="${m.l-6}" y="${y(t)+4}" text-anchor="end">${t}</text>`;});
+ return s+wkLabels(W,H,x);});
+}
+</script>
+</body>
+</html>
