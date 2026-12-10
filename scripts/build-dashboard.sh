@@ -18,7 +18,7 @@ die() { echo "build-dashboard: $*" >&2; exit 1; }
 
 # Locally, your own gh login is the token; elsewhere (Cloudflare, CI) GH_TOKEN must be set.
 if [ -z "${GH_TOKEN:-}" ]; then
-  GH_TOKEN="$(gh auth token 2>/dev/null)" || die "GH_TOKEN is not set and gh is not logged in (run: gh auth login)"
+  GH_TOKEN="$(gh auth token 2>/dev/null)" || die "GH_TOKEN is not set and gh is not logged in (locally: gh auth login; Cloudflare Pages: add the secret GH_TOKEN under Settings > Variables and Secrets, Production, then retry the deployment; GitHub: the READ_REPO_TOKEN secret)"
   [ -n "$GH_TOKEN" ] || die "GH_TOKEN is not set and gh auth token printed nothing (run: gh auth login)"
 fi
 export GH_TOKEN
