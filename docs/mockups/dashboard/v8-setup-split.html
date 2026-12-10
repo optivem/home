@@ -90,6 +90,12 @@ svg text{font:13px "Red Hat Text",sans-serif;fill:var(--mut);paint-order:stroke;
 .t td.c,.t th.c{text-align:center}
 .na{color:var(--off)}
 .fixc{white-space:nowrap}
+.ck .row{display:grid;grid-template-columns:34px 28px minmax(0,170px) minmax(0,1fr) auto;gap:4px 14px;align-items:center;padding:14px 18px;min-height:52px}
+.ck>summary.row{list-style:none;cursor:pointer}
+.ck .fixr{justify-self:end;white-space:nowrap;font-size:15px}
+.ck .tix{color:var(--link);font-size:14px}
+.ck[open] .tix{display:none}
+@media(max-width:860px){.ck .row{grid-template-columns:28px 24px minmax(0,1fr)}.ck .one,.ck .fixr{grid-column:3/-1;justify-self:start}}
 </style>
 </head>
 <body>
@@ -114,7 +120,7 @@ svg text{font:13px "Red Hat Text",sans-serif;fill:var(--mut);paint-order:stroke;
 
 <section class="band"><div class="wrap">
 <h2>Checks</h2>
-<p class="lede">What is going on now, in order. Your phone gets a notification when a row turns red.</p>
+<p class="lede">What is going on now, in order, with the one command that fixes each. Your phone gets a notification when a row turns red.</p>
 <div class="checks" id="checks"></div>
 </div></section>
 
@@ -153,25 +159,28 @@ document.getElementById('machine').innerHTML=`<thead><tr><th>Computer</th><th cl
 
 const tk=list=>`<div class="scroll"><table class="t"><tbody>${list.map(t=>`<tr><td><a href="${iss(t[0])}">${esc(t[0])}</a></td><td>${esc(t[1])}<span class="sm">${esc(t[3]||'')}</span></td><td class="num">${esc(t[2])}</td></tr>`).join('')}</tbody></table></div>`;
 const checks=[
- {nm:'Watchers',s:'red',one:'greeter sonar-findings failed its last run',fix:['Open the run: usually a token or permission problem.']},
- {nm:'Trunk',s:'red',one:'shop, greeter, optivem-testing, hub are red',fix:['<code>/optivem:implement --repo shop</code>, then greeter, optivem-testing','hub has no watcher, so no ticket: see Setup'],
+ {nm:'Watchers',s:'red',one:'greeter sonar-findings failed its last run',fix:['<a href="#">Open its last run</a>']},
+ {nm:'Trunk',s:'red',one:'shop, greeter, optivem-testing, hub are red',fix:['<code>/optivem:implement</code>'],
   tickets:[['shop#291','Pipeline red: acceptance-stage','3 h'],['greeter#16','Pipeline red: acceptance-stage','5 h'],['optivem-testing#9','Pipeline red: release stages','1 d']],q:'is:open org:optivem in:title "Pipeline red"'},
- {nm:'Stale',s:'red',one:'3 runs idle 6 h to 1 d; one at 0/3',fix:['<code>/optivem:triage --stale</code> '+P,'Today: rerun the run\'s skill, or close the run ticket'],
+ {nm:'Stale',s:'red',one:'3 runs idle 6 h to 1 d; one at 0/3',fix:['<code>/optivem:triage --stale</code> '+P],
   tickets:[['home#81','Refine run','6 h'],['home#80','Unblock run','1 d'],['home#77','Implement run','8 h','0/3']],q:'is:open repo:optivem/home label:run'},
  {nm:'Blocked',s:'amber',one:'shop#274 waits on optivem-testing#7',fix:['<code>/optivem:unblock</code>'],
   tickets:[['shop#274','Use Optivem.Testing 1.1.10 assertions','3 d']],q:'is:open org:optivem label:stuck'},
- {nm:'Waiting on you',s:'red',one:'1 decision, 1 release',fix:['Answer home#52, or <code>/optivem:unblock</code>','Release Optivem.Testing 1.1.10'],
+ {nm:'Waiting on you',s:'red',one:'1 decision, 1 release',fix:['<code>/optivem:unblock</code>'],
   tickets:[['home#52','Decide: rename optivem/home?','6 d','blocks claude-skills#434 (P0)'],['optivem-testing#7','Release Optivem.Testing 1.1.10','2 d','blocks shop#274']],q:'is:open org:optivem label:decision,human'},
- {nm:'Flow',s:'amber',one:'92 Ready, 0 In progress; 77 not triaged',fix:['<code>/optivem:implement</code>','<code>/optivem:triage --repo courses</code>, <code>--repo hub</code>']},
+ {nm:'Flow',s:'amber',one:'92 Ready, 0 In progress; 77 not triaged',fix:['<code>/optivem:implement</code>, then <code>/optivem:triage</code>']},
  {nm:'Deferred',s:'green',one:'none due'}];
 
 const red=checks.filter(c=>c.s==='red'),amb=checks.filter(c=>c.s==='amber'),grn=checks.filter(c=>c.s==='green');
 document.getElementById('finding').textContent=`${red[0].nm}: ${red[0].one}`;
 document.getElementById('tally').innerHTML=[['--warn',todo.length+' repos','setup'],['--bad',red.length,'red'],['--warn',amb.length,'amber'],['--ok',grn.length,'green']].map(t=>`<span><i style="background:var(${t[0]})"></i>${t[1]} ${t[2]}</span>`).join('');
 document.getElementById('checks').innerHTML=checks.map((c,i)=>{
- const open=c.s!=='green';
- const body=open?`<div class="body"><ol class="steps">${c.fix.map(s=>`<li>${s}</li>`).join('')}</ol>${c.tickets?`<details><summary class="sub" style="cursor:pointer;min-height:32px">${c.tickets.length} ticket${c.tickets.length>1?'s':''}</summary>${tk(c.tickets)}<p class="sub" style="margin:6px 0 0"><a href="${gh(c.q)}">All on GitHub</a></p></details>`:''}</div>`:'';
- return `<details class="ck ${c.s}"${open?' open':''}><summary><span class="no">${i+1}</span><span class="lt" aria-label="${c.s}"></span><span class="nm">${esc(c.nm)}</span><span class="one">${esc(c.one)}</span><span class="when">12:44</span></summary>${body}</details>`;}).join('');
+ const fix=c.fix?`<span class="fixr">${c.fix.join('')}</span>`:'<span></span>';
+ const n=c.tickets?c.tickets.length:0;
+ const one=`<span class="one">${esc(c.one)}${n?`<span class="tix"> · ${n} ticket${n>1?'s':''} ▸</span>`:''}</span>`;
+ const head=`<span class="no">${i+1}</span><span class="lt" aria-label="${c.s}"></span><span class="nm">${esc(c.nm)}</span>${one}${fix}`;
+ if(!n)return `<div class="ck ${c.s}"><div class="row">${head}</div></div>`;
+ return `<details class="ck ${c.s}"><summary class="row">${head}</summary><div class="body">${tk(c.tickets)}<p class="sub" style="margin:6px 0 0"><a href="${gh(c.q)}">All on GitHub</a></p></div></details>`;}).join('');
 /* flow line: real totals from the build of Dec 10 */
 const SUB={plain:['plain','#5fd39a'],deferred:['deferred','#8fa0bf'],decision:['decision / human','#ffc04d'],stuck:['stuck','#ff5c95']};
 const sts=[{nm:'No status',n:77,split:{plain:77},why:'not triaged'},{nm:'Backlog',n:213,split:{plain:173,deferred:38,decision:2},why:''},{nm:'Ready',n:92,split:{plain:91,stuck:1},why:''},{nm:'In progress',n:0,split:{},why:'nothing pulling'},{nm:'Review · QA',n:0,split:{},why:'empty'}];
