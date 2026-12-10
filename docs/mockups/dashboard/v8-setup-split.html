@@ -90,12 +90,17 @@ svg text{font:13px "Red Hat Text",sans-serif;fill:var(--mut);paint-order:stroke;
 .t td.c,.t th.c{text-align:center}
 .na{color:var(--off)}
 .fixc{white-space:nowrap}
-.ck .row{display:grid;grid-template-columns:34px 28px minmax(0,170px) minmax(0,1fr) auto;gap:4px 14px;align-items:center;padding:14px 18px;min-height:52px}
+.ck .row{display:grid;grid-template-columns:34px minmax(0,170px) minmax(0,1fr) auto;gap:4px 14px;align-items:center;padding:14px 18px;min-height:52px}
 .ck>summary.row{list-style:none;cursor:pointer}
-.ck .fixr{justify-self:end;white-space:nowrap;font-size:15px}
+.ck .fixr{justify-self:end;white-space:nowrap;font-size:15px;font-weight:600;border-radius:8px;padding:6px 12px;border:2px solid var(--ok);color:var(--ok)}
+.ck .fixr code{background:none;border:0;padding:0;color:inherit;font-weight:600}
+.ck.red .fixr{border-color:var(--bad);color:var(--bad);background:color-mix(in srgb,var(--bad) 10%,var(--bg))}
+.ck.amber .fixr{border-color:var(--warn);color:var(--warn);background:color-mix(in srgb,var(--warn) 10%,var(--bg))}
+.ck.red .fixr a,.ck.amber .fixr a{color:inherit}
+.ck .fixr .prop{border-color:currentColor;color:inherit}
 .ck .tix{color:var(--link);font-size:14px}
 .ck[open] .tix{display:none}
-@media(max-width:860px){.ck .row{grid-template-columns:28px 24px minmax(0,1fr)}.ck .one,.ck .fixr{grid-column:3/-1;justify-self:start}}
+@media(max-width:860px){.ck .row{grid-template-columns:28px minmax(0,1fr)}.ck .nm{grid-column:2}.ck .one,.ck .fixr{grid-column:2/-1;justify-self:start}}
 </style>
 </head>
 <body>
@@ -120,7 +125,7 @@ svg text{font:13px "Red Hat Text",sans-serif;fill:var(--mut);paint-order:stroke;
 
 <section class="band"><div class="wrap">
 <h2>Checks</h2>
-<p class="lede">What is going on now, in order, with the one command that fixes each. Your phone gets a notification when a row turns red.</p>
+<p class="lede">What is going on now, in order, each with its state or the one command that fixes it. Your phone gets a notification when a row turns red.</p>
 <div class="checks" id="checks"></div>
 </div></section>
 
@@ -175,10 +180,10 @@ const red=checks.filter(c=>c.s==='red'),amb=checks.filter(c=>c.s==='amber'),grn=
 document.getElementById('finding').textContent=`${red[0].nm}: ${red[0].one}`;
 document.getElementById('tally').innerHTML=[['--warn',todo.length+' repos','setup'],['--bad',red.length,'red'],['--warn',amb.length,'amber'],['--ok',grn.length,'green']].map(t=>`<span><i style="background:var(${t[0]})"></i>${t[1]} ${t[2]}</span>`).join('');
 document.getElementById('checks').innerHTML=checks.map((c,i)=>{
- const fix=c.fix?`<span class="fixr">${c.fix.join('')}</span>`:'<span></span>';
+ const fix=`<span class="fixr">${c.fix?c.fix.join(''):'✓ OK'}</span>`;
  const n=c.tickets?c.tickets.length:0;
  const one=`<span class="one">${esc(c.one)}${n?`<span class="tix"> · ${n} ticket${n>1?'s':''} ▸</span>`:''}</span>`;
- const head=`<span class="no">${i+1}</span><span class="lt" aria-label="${c.s}"></span><span class="nm">${esc(c.nm)}</span>${one}${fix}`;
+ const head=`<span class="no">${i+1}</span><span class="nm">${esc(c.nm)}</span>${one}${fix}`;
  if(!n)return `<div class="ck ${c.s}"><div class="row">${head}</div></div>`;
  return `<details class="ck ${c.s}"><summary class="row">${head}</summary><div class="body">${tk(c.tickets)}<p class="sub" style="margin:6px 0 0"><a href="${gh(c.q)}">All on GitHub</a></p></div></details>`;}).join('');
 /* flow line: real totals from the build of Dec 10 */
