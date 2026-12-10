@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Workspace dashboard mockup v8</title>
+<title>Optivem flow (mockup v8)</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Red+Hat+Display:wght@500;700&family=Red+Hat+Text:wght@400;500;600&display=swap" rel="stylesheet">
 <style>
@@ -103,7 +103,7 @@ svg text{font:13px "Red Hat Text",sans-serif;fill:var(--mut);paint-order:stroke;
 </head>
 <body>
 <header class="band"><div class="wrap">
-<div class="top"><h1 id="finding"></h1><a class="refresh" style="display:inline-flex;align-items:center;text-decoration:none" href="https://github.com/optivem/home/actions/workflows/dashboard.yml">Refresh now</a></div>
+<div class="top"><h1>Optivem flow</h1><a class="refresh" style="display:inline-flex;align-items:center;text-decoration:none" href="https://github.com/optivem/home/actions/workflows/dashboard.yml">Refresh now</a></div>
 <div class="tally" id="tally"></div>
 <p class="note">Built 12:44, every 15 min.</p>
 </div></header>
@@ -129,7 +129,7 @@ svg text{font:13px "Red Hat Text",sans-serif;fill:var(--mut);paint-order:stroke;
 </div></section>
 
 <p class="band note" style="padding-top:0">This build: 28 calls in 41 s · 4,912 of 5,000 left, resets 13:00 · <a href="#">calls.log</a></p>
-<p class="band note" style="padding-top:0">Mockup v8 for optivem/claude-skills#670: v7 with less text, and one table of checks, setup first (workflows exist, Actions enabled, labels per repo). Real: the 11 repos, which have watchers, ticket counts, red pipelines, runs and tickets named. Sample: labels per repo, created/closed history.</p>
+<p class="band note" style="padding-top:0">Mockup v8 for optivem/claude-skills#670: v7 with less text, and one table of checks, setup first (watcher workflows exist, labels per repo). Real: the 11 repos, which have watchers, ticket counts, red pipelines, runs and tickets named. Sample: labels per repo, created/closed history.</p>
 </main>
 
 <script>
@@ -140,10 +140,10 @@ const gh=q=>'https://github.com/issues?q='+encodeURIComponent(q);
 const iss=r=>{const [repo,n]=r.split('#');return `https://github.com/optivem/${repo}/issues/${n}`;};
 const dot=s=>s==='na'?'<span class="na">–</span>':`<span class="dot d-${s}" title="${s}"></span>`;
 
-/* setup: per repo. Actions on, pipeline watcher, sonar watcher, labels */
-const S=[['actions','ok','ok','na','bad'],['claude-skills','ok','ok','na','ok'],['courses','na','na','na','ok'],['gh-optivem','ok','ok','na','ok'],['greeter','ok','ok','ok','ok'],['home','ok','ok','na','ok'],['hq','na','na','na','ok'],['hub','ok','bad','na','ok'],['optivem-testing','ok','ok','na','bad'],['shop','ok','ok','na','bad'],['substack','na','na','na','ok']];
+/* setup: per repo. pipeline watcher, sonar watcher, labels */
+const S=[['actions','ok','na','bad'],['claude-skills','ok','na','ok'],['courses','na','na','ok'],['gh-optivem','ok','na','ok'],['greeter','ok','ok','ok'],['home','ok','na','ok'],['hq','na','na','ok'],['hub','bad','na','ok'],['optivem-testing','ok','na','bad'],['shop','ok','na','bad'],['substack','na','na','ok']];
 const todo=S.filter(r=>r.slice(1).includes('bad'));
-const setupHTML='<div class="scroll"><table class="t">'+`<thead><tr><th>Repo</th><th class="c">Actions on</th><th class="c">Pipeline watcher</th><th class="c">Sonar watcher</th><th class="c">Labels</th><th>Fix</th></tr></thead><tbody>${todo.map(r=>`<tr><td>${r[0]}</td>${r.slice(1).map(s=>`<td class="c">${dot(s)}</td>`).join('')}<td class="fixc">${r.slice(1).includes('bad')?`<code>/optivem:setup --repo ${r[0]}</code>`:''}</td></tr>`).join('')}</tbody>`+'</table></div>';
+const setupHTML='<div class="scroll"><table class="t">'+`<thead><tr><th>Repo</th><th class="c">Pipeline watcher</th><th class="c">Sonar watcher</th><th class="c">Labels</th><th>Fix</th></tr></thead><tbody>${todo.map(r=>`<tr><td>${r[0]}</td>${r.slice(1).map(s=>`<td class="c">${dot(s)}</td>`).join('')}<td class="fixc">${r.slice(1).includes('bad')?`<code>/optivem:setup --repo ${r[0]}</code>`:''}</td></tr>`).join('')}</tbody>`+'</table></div>';
 const setupOK=`<p class="sub" style="margin:6px 0 0">The other ${S.length-todo.length} repos are set up. Your computers are not on this page: the session start on each computer says what to run there.</p>`;
 
 const tk=list=>`<div class="scroll"><table class="t"><tbody>${list.map(t=>`<tr><td><a href="${iss(t[0])}">${esc(t[0])}</a></td><td>${esc(t[1])}<span class="sm">${esc(t[3]||'')}</span></td><td class="num">${esc(t[2])}</td></tr>`).join('')}</tbody></table></div>`;
@@ -164,7 +164,6 @@ const checks=[
  {nm:'Deferred',s:'green',one:'none due'}];
 
 const red=checks.filter(c=>c.s==='red'),amb=checks.filter(c=>c.s==='amber'),grn=checks.filter(c=>c.s==='green');
-document.getElementById('finding').textContent=red.length?red[0].one:'All checks green';
 document.getElementById('tally').innerHTML=[['--bad',red.length,'red'],['--warn',amb.length,'yellow'],['--ok',grn.length,'green']].map(t=>`<span><i style="background:var(${t[0]})"></i>${t[1]} ${t[2]}</span>`).join('');
 document.getElementById('checks').innerHTML=checks.map((c,i)=>{
  const fix=`<span class="fixr">${c.fix?c.fix.join(''):''}</span>`;
