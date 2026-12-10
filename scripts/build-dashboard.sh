@@ -6,7 +6,7 @@
 # <repo>: only these scope.json repos (e.g. greeter, for a quick test); default: all of scope.json.
 #
 # Needs GH_TOKEN: a token that reads every scope.json repo (home also holds the implement runs, homeRepo);
-# no Project boards are read (repoBoard: none below). On GitHub that is the secret PROJECT_TOKEN,
+# no Project boards are read (repoBoard: none below). On GitHub that is the repo secret READ_REPO_TOKEN (fine-grained, read-only),
 # the same PAT as the GH_TOKEN variable on Cloudflare.
 # PLUGIN_REF picks the optivem/claude-skills branch or tag of the plugin scripts (default: main).
 #
