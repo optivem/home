@@ -49,7 +49,7 @@ summary .cnt{margin-left:auto;font-variant-numeric:tabular-nums;color:var(--mut)
 .items{list-style:none;margin:0;padding:0 16px 12px}
 .items li{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:4px 12px;padding:10px 0;border-top:1px solid var(--line);align-items:baseline}
 .tag{font-size:13px;font-weight:600;padding:2px 8px;border-radius:99px;white-space:nowrap;border:1px solid currentColor}
-.t-decision{color:var(--link)}.t-human{color:var(--ok)}.t-parked{color:var(--mut)}.t-fail{color:var(--bad)}.t-wait{color:var(--warn)}.t-stale{color:var(--warn)}
+.t-decision{color:var(--link)}.t-human{color:var(--ok)}.t-deferred{color:var(--mut)}.t-fail{color:var(--bad)}.t-wait{color:var(--warn)}.t-stale{color:var(--warn)}
 .meta{color:var(--mut);font-size:13px;white-space:nowrap}
 .sub{grid-column:2/-1;color:var(--mut);font-size:14px}
 .scroll{overflow-x:auto}
@@ -94,7 +94,7 @@ h3{font-size:18px;margin-bottom:8px}
 <section class="band" id="waiting"><div class="wrap">
 <a class="top" href="#finding">Back to top</a>
 <h2>Waiting on you <span class="n" id="wn"></span></h2>
-<p class="lede">Each ticket once, grouped by repo. Decision: the title starts with "Decide:" or it has the <code>decision</code> label. Human: the <code>human</code> label. Parked tickets are counted apart and folded away.</p>
+<p class="lede">Each ticket once, grouped by repo. Decision: the title starts with "Decide:" or it has the <code>decision</code> label. Human: the <code>human</code> label. Deferred tickets are counted apart and folded away.</p>
 <div id="wait"></div>
 </div></section>
 
@@ -131,7 +131,7 @@ const wait=[
   ['decision',52,'Decide: rename the optivem/home repo to something else?','P1'],
   ['decision',49,'Decide: name the Optivem methodology','P2'],
   ['human',56,'Your actions after implement run 2026-12-10',''],
-  ['parked',52,'Decide: rename the optivem/home repo to something else?','P1']]},
+  ['deferred',52,'Decide: rename the optivem/home repo to something else?','P1']]},
  {r:'claude-skills',n:[8,3,10]},{r:'gh-optivem',n:[6,2,5]},{r:'shop',n:[12,6,18]},{r:'greeter',n:[1,0,2]},{r:'actions',n:[1,0,1]},{r:'optivem-testing',n:[0,0,1]}];
 const runs=[
  {ref:81,kind:'refine',done:0,tot:21,pc:'VALENTINA_DESK',start:'12:06 UTC',upd:'12:06 UTC',stale:true},
@@ -140,13 +140,13 @@ const runs=[
 const sum=a=>a.reduce((x,y)=>x+y,0);
 const red=pipes.filter(p=>p.kind==='fail').length;
 const ready=sum(repos.map(x=>x.st[2])), open=sum(repos.map(x=>sum(x.st)));
-const wc=wait.map(w=>w.items?['decision','human','parked'].map(k=>w.items.filter(i=>i[0]===k).length):w.n);
+const wc=wait.map(w=>w.items?['decision','human','deferred'].map(k=>w.items.filter(i=>i[0]===k).length):w.n);
 const wDec=sum(wc.map(c=>c[0])),wHum=sum(wc.map(c=>c[1])),wPark=sum(wc.map(c=>c[2]));
 const stale=runs.filter(r=>r.stale).length;
 const tiles=[
  ['#pipelines','bad',red,'Pipelines red',`of 7 repos · ${pipes.length-red} waiting on approval`],
  ['#tickets','',ready,'Ready','tickets ready to implement'],
- ['#waiting','',wDec+wHum,'Waiting on you',`decision ${wDec} · human ${wHum} · parked ${wPark} apart`],
+ ['#waiting','',wDec+wHum,'Waiting on you',`decision ${wDec} · human ${wHum} · deferred ${wPark} apart`],
  ['#tickets','',open,'Open tickets','by status and by label'],
  ['#runs',stale?'warn':'',runs.length,'Open runs',stale?`${stale} stale · #${runs.find(r=>r.stale).ref} no update since start`:'all moving']];
 document.getElementById('tiles').innerHTML=tiles.map(t=>`<a class="tile ${t[1]}" href="${t[0]}"><div class="v">${t[2]}</div><div class="l">${t[3]}</div><div class="s">${esc(t[4])}</div><div class="go">Details below</div></a>`).join('');
@@ -161,11 +161,11 @@ const tbl=(id,H,Q,key)=>{document.getElementById(id).innerHTML=`<thead><tr><th>R
 tbl('bystatus',stH,stQ,'st');tbl('bylabel',lbH,lbQ,'lb');
 document.getElementById('tn').textContent=`${open} open`;
 
-document.getElementById('wn').textContent=`${wDec+wHum} · ${wPark} parked`;
+document.getElementById('wn').textContent=`${wDec+wHum} · ${wPark} deferred`;
 document.getElementById('wait').innerHTML=wait.map((w,i)=>{const c=wc[i];if(!sum(c))return'';
  const body=w.items?`<ul class="items">${w.items.map(t=>`<li><span class="tag t-${t[0]}">${t[0]}</span><a href="https://github.com/optivem/${w.r}/issues/${t[1]}">#${t[1]} ${esc(t[2])}</a><span class="meta">${t[3]}</span></li>`).join('')}</ul>`
-  :`<p style="padding:0 16px 12px;margin:0" class="note">Items listed here like optivem/home's. <a href="${gh(w.r,'label:decision')}">Decisions</a> · <a href="${gh(w.r,'label:human')}">Human</a> · <a href="${gh(w.r,'label:deferred')}">Parked</a></p>`;
- return `<details class="repo"${i===0?' open':''} id="wait-${w.r}"><summary>optivem/${w.r}<span class="cnt">decision ${c[0]} · human ${c[1]} · parked ${c[2]}</span></summary>${body}</details>`}).join('');
+  :`<p style="padding:0 16px 12px;margin:0" class="note">Items listed here like optivem/home's. <a href="${gh(w.r,'label:decision')}">Decisions</a> · <a href="${gh(w.r,'label:human')}">Human</a> · <a href="${gh(w.r,'label:deferred')}">Deferred</a></p>`;
+ return `<details class="repo"${i===0?' open':''} id="wait-${w.r}"><summary>optivem/${w.r}<span class="cnt">decision ${c[0]} · human ${c[1]} · deferred ${c[2]}</span></summary>${body}</details>`}).join('');
 
 document.getElementById('rn').textContent=`${runs.length} open${stale?` · ${stale} stale`:''}`;
 document.getElementById('runl').innerHTML=`<details class="repo" open><summary>optivem/home<span class="cnt">${runs.length}</span></summary><ul class="items">${runs.map(r=>`<li><span class="tag ${r.stale?'t-stale':'t-human'}">${r.stale?'stale':'moving'}</span><a href="https://github.com/optivem/home/issues/${r.ref}">#${r.ref} ${r.kind[0].toUpperCase()+r.kind.slice(1)} run 2026-12-10</a><span class="meta">${r.done}/${r.tot} done</span><span class="sub">${r.kind} · ${r.pc} · started ${r.start} · last update ${r.upd}</span></li>`).join('')}</ul></details>`;

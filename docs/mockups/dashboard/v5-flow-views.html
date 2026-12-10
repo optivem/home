@@ -191,7 +191,7 @@ plot('cfd',(W,H)=>{const m={l:40,r:12,t:12,b:28},tot=wk.map((_,i)=>bands.reduce(
 const ok=[
  {t:'Pipelines being fixed',s:'2 red, each with a Bug and a run on it',items:[['shop · acceptance-stage','shop#281 · implement run on it'],['greeter · qa-stage','greeter#14 · implement run on it']]},
  {t:'Green pipelines',s:'4 repos',items:[['home, claude-skills, gh-optivem, actions','last run green']]},
- {t:'Parked',s:'40 deferred · none due',items:[['Review them','/optivem:triage']]},
+ {t:'Deferred',s:'40 deferred · none due',items:[['Review them','/optivem:triage']]},
  {t:'Totals',s:'257 open across 7 repos',items:[['shop','106'],['claude-skills','79'],['gh-optivem','41'],['home','14'],['greeter','10'],['actions','5'],['optivem-testing','2']]}];
 document.getElementById('okl').innerHTML=ok.map(o=>`<details><summary>${esc(o.t)}<span>${esc(o.s)}</span></summary><ul class="ok">${o.items.map(i=>`<li>${esc(i[0])}<span>${esc(i[1])}</span></li>`).join('')}</ul></details>`).join('');
 }

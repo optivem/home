@@ -82,7 +82,7 @@ summary span{margin-left:auto;color:var(--ok);font-weight:500;font-size:14px;whi
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const stages=[
  {nm:'Intake',n:111,s:'stuck',why:'piling up: refine run #81 stalled',cmd:'/optivem:refine'},
- {nm:'Backlog',n:108,s:'ok',why:'triaged, waiting its turn',cmd:'/optivem:issue-triager'},
+ {nm:'Backlog',n:108,s:'ok',why:'triaged, waiting its turn',cmd:'/optivem:triage'},
  {nm:'Ready',n:37,s:'stuck',why:'37 ready, nobody implementing',cmd:'/optivem:implement'},
  {nm:'In progress',n:1,s:'slow',why:'1 ticket, 2 days old',cmd:''},
  {nm:'Review · QA',n:0,s:'ok',why:'empty',cmd:''},
@@ -100,7 +100,7 @@ document.getElementById('moves').innerHTML=moves.map(m=>`<li class="${m.s}"><div
 const ok=[
  {t:'Pipelines',s:'4 of 7 repos green · 3 red, each with a ticket and an agent on it',items:[['shop · acceptance-stage','red · shop#281 · being fixed'],['shop · commit-stage','red · shop#282 · being fixed'],['greeter · qa-stage','red · greeter#14 · being fixed'],['home, claude-skills, gh-optivem, actions','green']]},
  {t:'Agent runs',s:'1 running · unblock run #80 working',items:[['optivem/home#80 Unblock run','2 of 4 done · last update 12:37']]},
- {t:'Parked tickets',s:'51 parked · none has a trigger due',items:[['optivem/home#52, #49 and 49 more','review with /optivem:issue-triager']]},
+ {t:'Deferred tickets',s:'51 deferred · none has a trigger due',items:[['optivem/home#52, #49 and 49 more','review with /optivem:triage']]},
  {t:'Tickets per repo',s:'257 open across 7 repos',items:[['shop','106'],['claude-skills','79'],['gh-optivem','41'],['home','14'],['greeter','10'],['actions','5'],['optivem-testing','2']]}];
 document.getElementById('okl').innerHTML=ok.map(o=>`<details><summary>${esc(o.t)}<span>${esc(o.s)}</span></summary><ul class="ok">${o.items.map(i=>`<li>${esc(i[0])}<span>${esc(i[1])}</span></li>`).join('')}</ul></details>`).join('');
 }
