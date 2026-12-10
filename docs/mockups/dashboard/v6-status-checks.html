@@ -1,0 +1,239 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Workspace dashboard mockup v6</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Red+Hat+Display:wght@500;700&family=Red+Hat+Text:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#070f26);--ink:light-dark(#0b1630,#e7ecf7);--mut:light-dark(#4f5b73,#a3aec4);--line:light-dark(#dfe4ee,#1f2b4a);--panel:light-dark(#f5f7fb,#0d1834);--bad:light-dark(#c40d52,#ff5c95);--warn:light-dark(#8a5a00,#ffc04d);--ok:light-dark(#1d7a46,#5fd39a);--link:light-dark(#0a4fd6,#8fb8ff);--off:light-dark(#8a93a6,#5d6880)}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 "Red Hat Text",system-ui,sans-serif;overflow-x:clip}
+a{color:var(--link)}
+code{font-size:14px;background:var(--panel);border:1px solid var(--line);border-radius:4px;padding:1px 5px}
+h1,h2{font-family:"Red Hat Display",system-ui,sans-serif;letter-spacing:-.02em;line-height:1.1;margin:0}
+.band{padding:clamp(24px,4vw,44px) max(5vw,16px)}
+.wrap{max-width:1240px;margin:0 auto}
+header{border-bottom:1px solid var(--line)}
+.top{display:flex;gap:16px;align-items:flex-start;justify-content:space-between;flex-wrap:wrap}
+.refresh{font:600 15px "Red Hat Text",sans-serif;min-height:44px;padding:0 18px;border-radius:8px;border:1px solid var(--line);background:var(--panel);color:var(--ink);cursor:pointer}
+.refresh:disabled{opacity:.6;cursor:progress}
+header h1{font-size:clamp(28px,4vw,44px);text-wrap:balance;max-width:30ch}
+header p{margin:8px 0 0;color:var(--mut);max-width:72ch}
+.tally{display:flex;gap:8px;margin-top:18px;flex-wrap:wrap}
+.tally span{display:inline-flex;align-items:center;gap:6px;font-weight:600;font-size:14px;border:1px solid var(--line);border-radius:99px;padding:3px 12px}
+.tally i{width:10px;height:10px;border-radius:50%}
+main section{border-top:1px solid var(--line)}
+h2{font-size:28px}
+h3{font:600 17px "Red Hat Display",sans-serif;margin:0 0 8px}
+.lede{color:var(--mut);margin:6px 0 18px;max-width:72ch}
+.note{font-size:13px;color:var(--mut)}
+/* checks */
+.checks{border:1px solid var(--line);border-radius:10px;overflow:hidden}
+.ck{border-top:1px solid var(--line)}.ck:first-child{border-top:0}
+.ck>summary{list-style:none;cursor:pointer;display:grid;grid-template-columns:34px 28px minmax(0,190px) minmax(0,1fr) auto;gap:4px 14px;align-items:center;padding:14px 18px;min-height:52px}
+.ck>summary::-webkit-details-marker{display:none}
+.ck .no{font:700 18px "Red Hat Display";color:var(--mut)}
+.ck .lt{width:18px;height:18px;border-radius:50%;background:var(--ok)}
+.ck.red .lt{background:var(--bad);box-shadow:0 0 0 4px color-mix(in srgb,var(--bad) 22%,transparent)}
+.ck.amber .lt{background:var(--warn)}
+.ck .nm{font-weight:600;font-size:17px}
+.ck .one{color:var(--mut)}.ck.red .one{color:var(--ink)}
+.ck .when{font-size:13px;color:var(--mut);white-space:nowrap}
+.ck.red{background:color-mix(in srgb,var(--bad) 5%,var(--bg))}
+.ck.amber{background:color-mix(in srgb,var(--warn) 5%,var(--bg))}
+.body{padding:2px 18px 20px calc(18px + 34px + 28px + 28px);display:grid;gap:18px}
+.body h4{margin:0 0 6px;font-size:13px;text-transform:uppercase;letter-spacing:.06em;color:var(--mut)}
+.wrong{margin:0;max-width:78ch}
+ol.steps{margin:0;padding-left:22px;display:grid;gap:8px;max-width:84ch}
+.prop{font-size:12px;font-weight:600;border:1px solid var(--warn);color:var(--warn);border-radius:99px;padding:0 7px;margin-left:6px;white-space:nowrap}
+.built{font-size:12px;font-weight:600;border:1px solid var(--ok);color:var(--ok);border-radius:99px;padding:0 7px;margin-left:6px;white-space:nowrap}
+table.t{border-collapse:collapse;width:100%}
+.t th,.t td{padding:8px 10px;border-bottom:1px solid var(--line);text-align:left;vertical-align:top}
+.t th{font-size:13px;color:var(--mut);font-weight:600}
+.t td.num{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
+.t .sm{display:block;color:var(--mut);font-size:14px}
+.scroll{overflow-x:auto}
+.dot{display:inline-block;width:12px;height:12px;border-radius:50%;vertical-align:-1px}
+.d-ok{background:var(--ok)}.d-bad{background:var(--bad)}.d-warn{background:var(--warn)}.d-off{background:none;border:2px dashed var(--off)}
+.sub{font-size:14px;color:var(--mut)}
+/* flow line */
+.flow{display:grid;grid-template-columns:120px repeat(6,minmax(0,1fr));gap:0 10px;align-items:end}
+.flow .rowh{font-weight:600;color:var(--mut);font-size:14px;align-self:center}
+.col{padding-top:6px}
+.col .n{font:700 clamp(22px,2.6vw,32px)/1 "Red Hat Display",sans-serif}
+.col .nm{font-weight:600;font-size:15px;margin-top:2px}
+.col .lim{font-size:12px;color:var(--mut)}.col .lim.over{color:var(--bad);font-weight:600}
+.split{display:flex;height:12px;border-radius:3px;overflow:hidden;margin-top:8px;background:var(--line)}
+.split i{display:block;height:100%}
+.legend{font-size:13px;color:var(--mut);margin-top:6px;line-height:1.4}
+.exp{margin-top:14px;padding-top:12px;border-top:1px dashed var(--line)}
+.chip{display:inline-block;font-size:13px;font-weight:600;border-radius:6px;padding:2px 8px;margin:2px 4px 0 0}
+.c-bad{background:color-mix(in srgb,var(--bad) 16%,transparent);color:var(--bad)}
+.c-ok{background:color-mix(in srgb,var(--ok) 16%,transparent);color:var(--ok)}
+.key{display:flex;flex-wrap:wrap;gap:6px 14px;font-size:13px;color:var(--mut);margin-top:12px}
+.key i{display:inline-block;width:12px;height:12px;border-radius:3px;margin-right:5px;vertical-align:-1px}
+.fig{position:relative;min-height:260px}.fig>svg{position:absolute;inset:0;width:100%;height:100%}
+svg text{font:13px "Red Hat Text",sans-serif;fill:var(--mut);paint-order:stroke;stroke:var(--bg);stroke-width:4px}
+.three{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,360px),1fr));gap:32px}
+.repos td.none{color:var(--warn);font-style:italic}
+@media(max-width:860px){.ck>summary{grid-template-columns:28px 24px minmax(0,1fr) auto}.ck .one{grid-column:3/-1}.ck .no{grid-row:span 2}.body{padding-left:18px}.flow{grid-template-columns:repeat(2,minmax(0,1fr));gap:16px 12px}.flow .rowh{grid-column:1/-1}}
+</style>
+</head>
+<body>
+<header class="band"><div class="wrap">
+<div class="top"><h1 id="finding"></h1><button class="refresh" id="refresh" type="button">Refresh now</button></div>
+<p id="sub"></p>
+<div class="tally" id="tally"></div>
+<p class="note" id="refnote">Built 12:44 (every 2 h). Refresh now starts the dashboard workflow; the page reloads when the new build is live (about 2 min).</p>
+</div></header>
+
+<main>
+<section class="band"><div class="wrap">
+<h2>Checks</h2>
+<p class="lede">What you need to do so the agents can work on their own, in order. A phone notification goes out when a row <b>turns</b> red.</p>
+<div class="checks" id="checks"></div>
+</div></section>
+
+<section class="band"><div class="wrap"><details id="why"><summary style="cursor:pointer;font:700 22px 'Red Hat Display',sans-serif;min-height:44px">Why: the flow behind checks 4 and 7</summary>
+<div style="margin-top:16px">
+<p class="lede">Every open ticket in exactly one status (the <code>status:</code> labels), each split by its sub-statuses. Pipeline Bugs flow through the same statuses as an expedite row: at most 1 per repo, ahead of all other Ready work.</p>
+<div class="flow" id="flow"></div>
+<div class="key" id="flowkey"></div>
+<details style="margin-top:18px;border:1px solid var(--line);border-radius:8px;background:var(--panel)"><summary style="cursor:pointer;padding:12px 16px;font-weight:600">Per repo<span class="sub" style="margin-left:10px">3 repos have no status labels yet: check 2</span></summary><div class="scroll" style="padding:0 16px 12px"><table class="t repos" id="repos"></table></div></details>
+<h3 style="margin-top:32px">In flight: how old is the work?</h3>
+<p class="lede">Each dot is a ticket in an active status; its height is how long it has been there. Bands from your own history: 85% and 95% of past tickets left the status within that time. A dot above the bands with nobody on it (hollow) is stale and feeds check 4.</p>
+<div class="fig" id="aging" style="min-height:320px"></div>
+<h3 style="margin-top:32px">Is the system keeping up?</h3>
+<p class="lede" id="arrLede"></p>
+<div class="three">
+<div><h3>Created vs closed per week</h3><div class="fig" id="arr"></div></div>
+<div><h3>Done per week</h3><div class="fig" id="thr"></div></div>
+<div><h3>Cumulative flow, last 8 weeks</h3><div class="fig" id="cfd"></div><div class="key" id="cfdkey"></div></div>
+</div>
+</div></details>
+</div></section>
+<p class="band note" id="cost" style="padding-top:0;padding-bottom:0"></p>
+<p class="band note" style="padding-top:0">Mockup v6 for optivem/claude-skills#664 and #670. Real today: home#81, home#52, optivem-testing#7, claude-skills#612, plugin 2.25.1 vs 2.27.0, which repos lack status labels. Sample: pipeline names, other ticket numbers and titles, counts, ages and all history. <span class="prop" style="margin:0">proposed</span> = not built yet.</p>
+</main>
+
+<script>
+{
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const P='<span class="prop">proposed</span>',B='<span class="built">built</span>';
+const gh=q=>'https://github.com/issues?q='+encodeURIComponent(q);
+const iss=r=>{const [repo,n]=r.split('#');return `https://github.com/optivem/${repo}/issues/${n}`;};
+const tk=list=>`<div class="scroll"><table class="t"><thead><tr><th>Ticket</th><th>Title</th><th style="text-align:right">Age</th></tr></thead><tbody>${list.map(t=>`<tr><td><a href="${iss(t[0])}">${esc(t[0])}</a></td><td>${esc(t[1])}${t[3]?`<span class="sm">${esc(t[3])}</span>`:''}</td><td class="num">${esc(t[2])}</td></tr>`).join('')}</tbody></table></div>`;
+
+/* check 1: the watchers grid */
+const W=[['pipeline-bug.yml','home','ok','ok','ok','ok'],['pipeline-bug.yml','claude-skills','ok','ok','ok','ok'],['pipeline-bug.yml','gh-optivem','ok','ok','ok','ok'],['pipeline-bug.yml','shop','ok','ok','ok','ok'],['pipeline-bug.yml','greeter','ok','ok','ok','ok'],['pipeline-bug.yml','actions','ok','ok','ok','ok'],['pipeline-bug.yml','optivem-testing','bad','off','off','off'],['sonar-findings.yml','shop','ok','ok','ok','ok'],['sonar-findings.yml','gh-optivem','ok','ok','ok','ok'],['dashboard build','home','ok','ok','ok','ok'],['monitor (#668)','home','off','off','off','off']];
+const wgrid=`<div class="scroll"><table class="t"><thead><tr><th>Watcher</th><th>Repo</th><th>Exists</th><th>Enabled</th><th>Running</th><th>Passing</th></tr></thead><tbody>${W.map(r=>`<tr><td>${esc(r[0])}</td><td>${esc(r[1])}</td>${r.slice(2).map(s=>`<td><span class="dot d-${s}" title="${s}"></span></td>`).join('')}</tr>`).join('')}</tbody></table></div><p class="sub" style="margin:6px 0 0"><span class="dot d-off"></span> not checked: the one before it failed, or not built yet (the #668 monitor).</p>`;
+
+const checks=[
+ {nm:'Watchers',s:'red',when:'12:44',one:'optivem-testing has no pipeline-bug.yml: its red pipelines are never filed',
+  wrong:'A red pipeline in optivem-testing opens no Pipeline red Bug, so check 3 cannot see it and this page would show its trunk as green. The first sub-check (exists) fails; the other three are not checked until it does.',
+  steps:['In optivem-testing, run <code>/optivem:setup</code>: it writes <code>.github/workflows/pipeline-bug.yml</code> and commits it.','Wait for the next pipeline run there: this row goes green once the watcher has run and passed.'],
+  extra:wgrid,tickets:[['home#56','Watch every repo\'s pipelines','5 d','checklist: 6 of 7 repos done']],q:'is:open repo:optivem/home 56'},
+ {nm:'Tools',s:'amber',when:'12:44',one:'Plugin 2.25.1 loaded, 2.27.0 installed; 3 repos have no status labels',
+  wrong:'This session still runs plugin 2.25.1, so its guards miss two new allow rules. shop, actions and optivem-testing have no <code>status:</code> labels, so all their tickets show as No status; <code>stuck</code> is missing in 3 repos and <code>blocker</code> exists only in home. The dashboard build is fresh (12 min ago).',
+  steps:['Run <code>/reload-plugins</code>, then <code>/optivem:setup</code> here (adds the 2 allow rules).','Run <code>/optivem:setup</code> in shop, actions and optivem-testing: it creates the <code>status:</code>, <code>stuck</code> and <code>deferred</code> labels.'],
+  tickets:[],q:''},
+ {nm:'Trunk',s:'red',when:'12:44',one:'shop commit-stage red for 3 h, nobody on it',
+  wrong:'shop\'s commit-stage has been red since 09:40. Its Pipeline red Bug (shop#291) is filed and at the top of Ready as an expedite ticket, but no implement run has picked it up. Every shop release waits on it. Two other red pipelines each have a run on them.',
+  steps:['Run <code>/optivem:implement --repo shop</code>: expedite tickets go first.','<span class="sub">Later:</span> the #668 monitor starts this run by itself '+P+'.'],
+  tickets:[['shop#291','Pipeline red: commit-stage','3 h','expedite · Ready · nobody on it'],['shop#281','Pipeline red: acceptance-stage','5 h','expedite · In progress · implement run home#79'],['greeter#14','Pipeline red: qa-stage','1 d','expedite · In progress · implement run home#79']],q:'is:open org:optivem in:title "Pipeline red"'},
+ {nm:'Stale',s:'red',when:'12:44',one:'1 run and 1 ticket past their normal time with nobody on them',
+  wrong:'The refine run home#81 started 12:06 on VALENTINA_DESK, did 0 of 21 tickets and has had no update since (stale after 6 h). It holds those 21 tickets out of intake. claude-skills#612 has been In progress for 4.5 days (its 95% band is 4 days) and no open run holds it.',
+  steps:['One command for both '+P+': <code>/optivem:triage --stale</code>. It resumes or closes each stale run ticket (asks which, recommends close when 0 items are done) and returns stale In progress tickets to Ready.','Until then: <code>/optivem:triage --repo claude-skills</code> returns claude-skills#612 to Ready '+B+' (its step 14), and for home#81 rerun <code>/optivem:refine</code> or close the run ticket by hand.'],
+  tickets:[['home#81','Refine run: 21 tickets from intake','6 h','run · 0/21 · last update 12:06'],['claude-skills#612','Board: show runs per machine','4.5 d','In progress · 3/7 steps · held by no run']],q:'is:open org:optivem label:"status: in progress"'},
+ {nm:'Blocked',s:'amber',when:'12:44',one:'1 stuck ticket; 1 blocked-by chain',
+  wrong:'shop#274 waits on optivem-testing#7 (release Optivem.Testing 1.1.10), which is a human ticket: see check 6. greeter#11 is labelled <code>stuck</code>: its last run could not reproduce the bug.',
+  steps:['Run <code>/optivem:unblock</code>: it walks each stuck ticket and chain and asks what it needs from you.'],
+  tickets:[['shop#274','Use Optivem.Testing 1.1.10 assertions','3 d','blocked by optivem-testing#7'],['greeter#11','Greeting drops the last name with a hyphen','11 d','stuck · could not reproduce']],q:'is:open org:optivem label:stuck'},
+ {nm:'Waiting on you',s:'red',when:'12:44',one:'1 decision blocks a P0; 1 release blocks shop',
+  wrong:'home#52 asks whether to rename optivem/home. claude-skills#434 (P0) adds the homeRepo setting named after it, so it waits on the answer. optivem-testing#7 is a release only you can run.',
+  steps:['Answer on <a href="https://github.com/optivem/home/issues/52">optivem/home#52</a>, or run <code>/optivem:unblock</code> to be asked there.','Release Optivem.Testing 1.1.10 as optivem-testing#7 describes.'],
+  tickets:[['home#52','Decide: rename optivem/home?','6 d','decision · blocks claude-skills#434 (P0)'],['optivem-testing#7','Release Optivem.Testing 1.1.10','2 d','human · blocks shop#274']],q:'is:open org:optivem label:decision,human'},
+ {nm:'Flow',s:'amber',when:'12:44',one:'Ready not pulled for 2 days; 67 more created than closed in 4 weeks',
+  wrong:'6 tickets are Ready and no implement run has pulled one since Dec 8. Over the last 4 weeks 169 tickets were created and 102 closed, so intake keeps growing (charts below).',
+  steps:['Ready not pulled: run <code>/optivem:implement</code>.','Intake growing: run <code>/optivem:triage</code> (close what has no trigger), then <code>/optivem:refine</code>.'],
+  tickets:[['shop#290','Order history: filter by date','2 d','Ready'],['claude-skills#640','Help: group commands by stage','6 d','Ready']],q:'is:open org:optivem label:"status: ready"',more:'and 4 more'},
+ {nm:'Deferred',s:'green',when:'12:44',one:'40 deferred, none due, each with a reason',tickets:[]}];
+
+document.getElementById('refresh').onclick=e=>{e.target.disabled=true;e.target.textContent='Building…';document.getElementById('refnote').textContent='Mockup: the real button dispatches dashboard.yml in optivem/home (1 GitHub call) and reloads when the new build is live.';};
+const red=checks.filter(c=>c.s==='red'),amb=checks.filter(c=>c.s==='amber'),grn=checks.filter(c=>c.s==='green');
+document.getElementById('finding').textContent=red.length?`${red[0].nm}: ${red[0].one}`:`All ${checks.length} checks green`;
+document.getElementById('sub').textContent=red.length?`Fix this first: until it is green, the checks below it may be missing a red pipeline. Then ${red.slice(1).map(c=>c.nm.toLowerCase()).join(', ')}.`:'Nothing needs you.';
+document.getElementById('tally').innerHTML=[['--bad',red.length,'red'],['--warn',amb.length,'amber'],['--ok',grn.length,'green']].map(t=>`<span><i style="background:var(${t[0]})"></i>${t[1]} ${t[2]}</span>`).join('')+'<span style="font-weight:500">checked 12:44</span>';
+document.getElementById('checks').innerHTML=checks.map((c,i)=>{
+ const open=c.s!=='green';
+ const body=open?`<div class="body"><div><h4>What is wrong</h4><p class="wrong">${c.wrong}</p></div><div><h4>Fix</h4><ol class="steps">${c.steps.map(s=>`<li>${s}</li>`).join('')}</ol></div>${c.extra?`<div><h4>Sub-checks</h4>${c.extra}</div>`:''}${c.tickets.length?`<div><h4>Tickets behind it</h4>${tk(c.tickets)}<p class="sub" style="margin:6px 0 0">${c.more?esc(c.more)+' · ':''}<a href="${gh(c.q)}">All on GitHub</a></p></div>`:''}</div>`
+  :`<div class="body"><p class="wrong sub">Last triage 3 days ago. Review them with <code>/optivem:triage</code> when a trigger comes due.</p></div>`;
+ return `<details class="ck ${c.s}"${open?' open':''}><summary><span class="no">${i+1}</span><span class="lt" aria-label="${c.s}"></span><span class="nm">${esc(c.nm)}</span><span class="one">${esc(c.one)}</span><span class="when">${esc(c.when)}</span></summary>${body}</details>`;}).join('');
+
+/* flow line: statuses split by sub-statuses (sample) */
+const SUB={plain:['plain','#5fd39a'],deferred:['deferred','#8fa0bf'],decision:['decision / human','#ffc04d'],stuck:['stuck','#ff5c95'],stale:['stale','#c40d52'],moving:['moving','#0a5cff']};
+const sts=[
+ {nm:'No status',n:143,split:{plain:143},why:'not triaged'},
+ {nm:'Backlog',n:37,split:{plain:25,deferred:10,decision:2},why:''},
+ {nm:'Ready',n:6,split:{plain:5,stuck:1},why:'nobody pulling',lim:null},
+ {nm:'In progress',n:4,split:{moving:2,stuck:1,stale:1},lim:5},
+ {nm:'Review · QA',n:0,split:{},lim:3},
+ {nm:'Done this week',n:23,split:{plain:23},why:'17 last week'}];
+const exp=[[],[],[['shop#291','bad']],[['shop#281','ok'],['greeter#14','ok']],[],[['home#77','ok']]];
+document.getElementById('flow').innerHTML='<div class="rowh">Tickets</div>'+sts.map(s=>{const parts=Object.entries(s.split);return `<div class="col"><div class="n">${s.n}</div><div class="nm">${esc(s.nm)}</div>${s.lim?`<div class="lim${s.n>s.lim?' over':''}">limit ${s.lim}</div>`:'<div class="lim">&nbsp;</div>'}<div class="split">${parts.map(([k,v])=>`<i style="width:${100*v/s.n}%;background:${SUB[k][1]}" title="${SUB[k][0]} ${v}"></i>`).join('')}</div><div class="legend">${parts.length>1?parts.map(([k,v])=>`${v} ${SUB[k][0]}`).join(' · '):esc(s.why||'')}</div></div>`;}).join('')
+ +'<div class="rowh exp">Expedite</div>'+exp.map(e=>`<div class="exp">${e.length?e.map(x=>`<a class="chip c-${x[1]}" href="${iss(x[0])}">${esc(x[0])}</a>`).join(''):'<span class="sub">–</span>'}</div>`).join('');
+document.getElementById('flowkey').innerHTML=Object.values(SUB).map(v=>`<span><i style="background:${v[1]}"></i>${v[0]}</span>`).join('')+'<span><i style="background:var(--bad)"></i>expedite, nobody on it</span>';
+
+const repos=[['home',4,6,1,1,0],['claude-skills',2,22,3,2,0],['gh-optivem',0,9,2,1,0],['greeter',1,0,0,0,0],['shop',null],['actions',null],['optivem-testing',null]];
+const noStat={shop:106,actions:5,'optivem-testing':2};
+document.getElementById('repos').innerHTML=`<thead><tr><th>Repo</th><th>No status</th><th>Backlog</th><th>Ready</th><th>In progress</th><th>Review · QA</th></tr></thead><tbody>${repos.map(r=>r[1]===null?`<tr><td>${r[0]}</td><td class="num">${noStat[r[0]]}</td><td colspan="4" class="none">no status labels: <code>/optivem:setup</code> in ${r[0]}</td></tr>`:`<tr><td>${r[0]}</td>${r.slice(1).map(v=>`<td class="num">${v}</td>`).join('')}</tr>`).join('')}</tbody>`;
+
+const NS='http://www.w3.org/2000/svg';
+const plot=(id,fn)=>{const el=document.getElementById(id);const go=()=>{const W=el.clientWidth,H=el.clientHeight;el.innerHTML=`<svg xmlns="${NS}" viewBox="0 0 ${W} ${H}" role="img">${fn(W,H)}</svg>`;};new ResizeObserver(go).observe(el);};
+const css=v=>getComputedStyle(document.body).getPropertyValue(v).trim();
+
+const cols=[
+ {nm:'Ready (waiting)',p85:5,p95:9,items:[['shop#290',2,true],['claude-skills#640',6,true],['greeter#11',11,true]]},
+ {nm:'In progress',p85:2,p95:4,items:[['shop#281',0.2,true],['greeter#14',1.1,true],['gh-optivem#58',2.5,true],['claude-skills#612',4.5,false]]},
+ {nm:'Review · QA',p85:1,p95:2,items:[]}];
+plot('aging',(W,H)=>{const m={l:44,r:16,t:12,b:34},mx=12,cw=(W-m.l-m.r)/cols.length,y=v=>m.t+(H-m.t-m.b)*(1-Math.min(v,mx)/mx);
+ let s='';[0,3,6,9,12].forEach(t=>{s+=`<line x1="${m.l}" x2="${W-m.r}" y1="${y(t)}" y2="${y(t)}" stroke="${css('--line')}"/><text x="${m.l-8}" y="${y(t)+4}" text-anchor="end">${t}d</text>`;});
+ cols.forEach((c,i)=>{const x0=m.l+i*cw+8,w=cw-16;
+  s+=`<rect x="${x0}" y="${y(c.p85)}" width="${w}" height="${y(0)-y(c.p85)}" fill="#5fd39a" opacity=".16"/><rect x="${x0}" y="${y(c.p95)}" width="${w}" height="${y(c.p85)-y(c.p95)}" fill="#ffc04d" opacity=".2"/>`;
+  s+=`<text x="${x0+w/2}" y="${H-10}" text-anchor="middle" style="font-weight:600;fill:${css('--ink')}">${c.nm}</text>`;
+  if(!c.items.length)s+=`<text x="${x0+w/2}" y="${y(6)}" text-anchor="middle">empty</text>`;
+  c.items.forEach((it,j)=>{const cx=x0+w*(j+1)/(c.items.length+1),cy=y(it[1]),over=it[1]>c.p95,col=over&&!it[2]?css('--bad'):over?css('--warn'):css('--ink');
+   s+=`<circle cx="${cx}" cy="${cy}" r="${over?8:6}" fill="${it[2]?col:'none'}" stroke="${col}" stroke-width="2.5"/><text x="${cx+12}" y="${cy+4}">${esc(it[0])}${over&&!it[2]?' · stale':over?' · stuck, has an owner':''}</text>`;});});
+ return s;});
+
+const wk=['Oct 20','Oct 27','Nov 3','Nov 10','Nov 17','Nov 24','Dec 1','Dec 8'],cre=[28,31,35,30,42,38,45,44],clo=[25,27,22,30,26,24,29,23];
+const g4=cre.slice(-4).reduce((a,b)=>a+b,0)-clo.slice(-4).reduce((a,b)=>a+b,0);
+document.getElementById('arrLede').textContent=`No. In the last 4 weeks ${g4} more tickets were created than closed, so intake keeps growing: that is check 7's amber. Done per week is steady, so the gap is intake, not speed.`;
+const xs=(W,m)=>i=>m.l+(W-m.l-m.r)*i/(wk.length-1);
+const wkLabels=(W,H,x)=>{const step=W<520?3:1;return wk.map((w,i)=>(i%step===0||i===wk.length-1)?`<text x="${x(i)}" y="${H-8}" text-anchor="middle">${w}</text>`:'').join('');};
+plot('arr',(W,H)=>{const m={l:36,r:76,t:12,b:28},mx=50,x=xs(W,m),y=v=>m.t+(H-m.t-m.b)*(1-v/mx);
+ let s='';[0,25,50].forEach(t=>{s+=`<line x1="${m.l}" x2="${W-m.r}" y1="${y(t)}" y2="${y(t)}" stroke="${css('--line')}"/><text x="${m.l-6}" y="${y(t)+4}" text-anchor="end">${t}</text>`;});
+ s+=wkLabels(W,H,x);
+ [[cre,'--bad','created'],[clo,'--ok','closed']].forEach(([d,c,l])=>{s+=`<path d="${d.map((v,i)=>`${i?'L':'M'}${x(i)},${y(v)}`).join('')}" fill="none" stroke="${css(c)}" stroke-width="3"/><text x="${x(wk.length-1)+8}" y="${y(d[wk.length-1])+4}" style="fill:${css(c)};font-weight:600">${l} ${d[wk.length-1]}</text>`;});
+ return s;});
+plot('thr',(W,H)=>{const m={l:36,r:12,t:12,b:28},mx=30,n=wk.length,bw=(W-m.l-m.r)/n,y=v=>m.t+(H-m.t-m.b)*(1-v/mx);
+ let s='';[0,15,30].forEach(t=>{s+=`<line x1="${m.l}" x2="${W-m.r}" y1="${y(t)}" y2="${y(t)}" stroke="${css('--line')}"/><text x="${m.l-6}" y="${y(t)+4}" text-anchor="end">${t}</text>`;});
+ clo.forEach((v,i)=>{const x=m.l+i*bw+bw*.15;s+=`<rect x="${x}" y="${y(v)}" width="${bw*.7}" height="${y(0)-y(v)}" rx="3" fill="${css('--ok')}" opacity="${i===n-1?1:.6}"/>`;});
+ const step=W<520?3:1;wk.forEach((w,i)=>{if(i%step===0||i===n-1)s+=`<text x="${m.l+i*bw+bw/2}" y="${H-8}" text-anchor="middle">${w}</text>`;});
+ const avg=clo.reduce((a,b)=>a+b,0)/n;s+=`<line x1="${m.l}" x2="${W-m.r}" y1="${y(avg)}" y2="${y(avg)}" stroke="${css('--ink')}" stroke-dasharray="4 4"/><text x="${W-m.r}" y="${y(avg)-6}" text-anchor="end">avg ${avg.toFixed(0)}</text>`;
+ return s;});
+const bands=[['Done','#5fd39a',[25,52,74,104,130,154,183,206]],['Review · QA','#7b4dff',[1,1,0,1,0,1,0,0]],['In progress','#0a5cff',[2,3,2,2,1,2,1,4]],['Ready','#1fa463',[8,7,9,6,7,5,6,6]],['Backlog','#8fd3ff',[30,31,33,34,35,36,36,37]],['No status','#ff8a3d',[60,70,82,90,104,118,130,143]]];
+document.getElementById('cfdkey').innerHTML=bands.slice().reverse().map(b=>`<span><i style="background:${b[1]}"></i>${b[0]}</span>`).join('');
+plot('cfd',(W,H)=>{const m={l:40,r:12,t:12,b:28},tot=wk.map((_,i)=>bands.reduce((a,b)=>a+b[2][i],0)),mx=Math.ceil(Math.max(...tot)/100)*100,x=xs(W,m),y=v=>m.t+(H-m.t-m.b)*(1-v/mx);
+ let s='',base=wk.map(()=>0);
+ bands.forEach(b=>{const top=base.map((v,i)=>v+b[2][i]);s+=`<path d="${top.map((v,i)=>`${i?'L':'M'}${x(i)},${y(v)}`).join('')}${base.map((v,i)=>`L${x(i)},${y(v)}`).reverse().join('')}Z" fill="${b[1]}" opacity=".85"/>`;base=top;});
+ [0,mx/2,mx].forEach(t=>{s+=`<text x="${m.l-6}" y="${y(t)+4}" text-anchor="end">${t}</text>`;});
+ s+=wkLabels(W,H,x);
+ s+=`<text x="${x(wk.length-1)-8}" y="${y(tot[wk.length-1]-70)}" text-anchor="end" style="fill:${css('--ink')};font-weight:600">No status band widening</text>`;
+ return s;});
+}
+</script>
+</body>
+</html>
