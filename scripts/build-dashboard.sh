@@ -64,6 +64,13 @@ fi
 # workspace.sh finds the repos next to home). The plugin reads only each repo's .claude/ settings and
 # origin remote, so the clones are shallow and blob-less.
 cp -R "$repo_root" "$ws/root/home"
+# The plugin names each repo after its origin remote. Cloudflare's checkout has no github.com origin
+# (the repo was named "-" and its issues could not be read), so set it here, the same on every host.
+if git -C "$ws/root/home" remote get-url origin >/dev/null 2>&1; then
+  git -C "$ws/root/home" remote set-url origin "https://github.com/$tracking_repo"
+else
+  git -C "$ws/root/home" remote add origin "https://github.com/$tracking_repo"
+fi || die "could not set the origin remote of the home copy to $tracking_repo"
 for r in "${repos[@]}"; do
   [ "$r" = home ] && continue
   gh repo clone "optivem/$r" "$ws/root/$r" -- --depth 1 --filter=blob:none --quiet \
