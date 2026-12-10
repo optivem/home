@@ -1,0 +1,109 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Workspace dashboard mockup</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Red+Hat+Display:wght@500;700&family=Red+Hat+Text:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#070f26);--ink:light-dark(#0b1630,#e7ecf7);--mut:light-dark(#4f5b73,#a3aec4);--line:light-dark(#dfe4ee,#1f2b4a);--panel:light-dark(#f5f7fb,#0d1834);--bad:light-dark(#c40d52,#ff5c95);--warn:light-dark(#8a5a00,#ffc04d);--ok:light-dark(#1d7a46,#5fd39a);--link:light-dark(#0a4fd6,#8fb8ff)}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 "Red Hat Text",system-ui,sans-serif;overflow-x:clip}
+a{color:var(--link)}
+code{font-size:14px;background:var(--panel);border:1px solid var(--line);border-radius:4px;padding:1px 5px;white-space:nowrap}
+h1,h2{font-family:"Red Hat Display",system-ui,sans-serif;letter-spacing:-.02em;line-height:1.1;margin:0}
+.band{padding:clamp(24px,4vw,48px) max(5vw,16px)}
+.wrap{max-width:1240px;margin:0 auto}
+header{background:#0b1f4b;color:#fff}
+header h1{font-size:clamp(28px,4vw,44px);text-wrap:balance;max-width:26ch}
+header p{margin:8px 0 0;color:#c9d4ee;max-width:70ch}
+.flow{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));margin-top:36px;position:relative}
+.st{position:relative;padding:0 8px 0 0}
+.st .rail{height:10px;background:#5fd39a;margin:0 -8px 0 0;position:relative}
+.st.slow .rail{background:#ffc04d}.st.stuck .rail{background:repeating-linear-gradient(90deg,#ff5c95 0 14px,#0b1f4b 14px 20px)}
+.st .dot{position:absolute;left:0;top:-7px;width:24px;height:24px;border-radius:50%;background:#fff;border:5px solid #5fd39a}
+.st.slow .dot{border-color:#ffc04d}.st.stuck .dot{border-color:#ff5c95}
+.st .n{font:700 clamp(28px,3.4vw,40px)/1 "Red Hat Display",sans-serif;margin-top:22px}
+.st .nm{font-weight:600}
+.st .why{font-size:14px;color:#c9d4ee;margin-top:4px}
+.st .cmd{font-size:13px;margin-top:6px;color:#8fd3ff}
+.st.stuck .why{color:#ffb3cc}.st.slow .why{color:#ffe0a3}
+.legend{display:flex;gap:18px;flex-wrap:wrap;margin-top:24px;font-size:13px;color:#c9d4ee}
+.legend i{display:inline-block;width:18px;height:6px;margin-right:6px;vertical-align:middle}
+main section{border-top:1px solid var(--line)}
+h2{font-size:28px}
+.lede{color:var(--mut);margin:6px 0 20px;max-width:72ch}
+ol.moves{list-style:none;margin:0;padding:0;counter-reset:m}
+.moves li{counter-increment:m;display:grid;grid-template-columns:48px minmax(0,1fr) auto;gap:4px 16px;padding:16px 0;border-top:1px solid var(--line);align-items:start}
+.moves li::before{content:counter(m);font:700 28px/1 "Red Hat Display";color:var(--bad);grid-row:span 3}
+.moves li.slow::before{color:var(--warn)}
+.moves .what{font-weight:600;font-size:18px}
+.moves .stage{font-size:13px;color:var(--mut);white-space:nowrap}
+.moves .why{color:var(--mut);grid-column:2/-1}
+.moves .do{grid-column:2/-1;font-size:14px}
+.unb{font-weight:600;color:var(--bad)}.slow .unb{color:var(--warn)}
+details{border:1px solid var(--line);border-radius:8px;background:var(--panel);margin-bottom:10px}
+summary{cursor:pointer;padding:12px 16px;font-weight:600;min-height:44px;display:flex;gap:12px;align-items:center}
+summary span{margin-left:auto;color:var(--ok);font-weight:500;font-size:14px;white-space:nowrap}
+.ok{list-style:none;margin:0;padding:0 16px 12px}
+.ok li{padding:8px 0;border-top:1px solid var(--line);display:flex;gap:12px;justify-content:space-between;flex-wrap:wrap}
+.ok li span{color:var(--mut);font-size:14px}
+.note{font-size:13px;color:var(--mut)}
+@media(max-width:760px){.flow{grid-template-columns:minmax(0,1fr);gap:0}.st{padding:0 0 18px 40px}.st .rail{position:absolute;left:9px;top:0;bottom:0;width:6px;height:auto;margin:0}.st .dot{left:0;top:0}.st .n{margin-top:0}}
+@media(max-width:600px){.moves li{grid-template-columns:36px minmax(0,1fr)}.moves .stage{grid-column:2}}
+</style>
+</head>
+<body>
+<header class="band"><div class="wrap">
+<h1>The flow is stuck at refine and implement; 5 moves only you can make</h1>
+<p>111 tickets wait in intake while the refine run has not moved since 12:06, and 37 ready tickets have nobody implementing them. Everything else is running.</p>
+<div class="flow" id="flow" role="img" aria-label="Flow of tickets from intake to done"></div>
+<div class="legend"><span><i style="background:#5fd39a"></i>flowing</span><span><i style="background:#ffc04d"></i>slow or piling up</span><span><i style="background:#ff5c95"></i>stuck: needs you</span></div>
+</div></header>
+
+<main>
+<section class="band"><div class="wrap">
+<h2>Your moves, in order</h2>
+<p class="lede">Only things that need you, ranked by how much work each one frees. Each says where the flow is stuck and the exact command or decision that unsticks it.</p>
+<ol class="moves" id="moves"></ol>
+</div></section>
+
+<section class="band"><div class="wrap">
+<h2>Running by itself</h2>
+<p class="lede">Nothing to do here. Open one to see the details behind it.</p>
+<div id="okl"></div>
+</div></section>
+<p class="band note" style="padding-top:0">Mockup for optivem/claude-skills#664. The moves are real items from today (optivem/home #81, #52, #56, optivem-testing#7, the plugin version); stage counts and pipeline details are sample.</p>
+</main>
+
+<script>
+{
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const stages=[
+ {nm:'Intake',n:111,s:'stuck',why:'piling up: refine run #81 stalled',cmd:'/optivem:refine'},
+ {nm:'Backlog',n:108,s:'ok',why:'triaged, waiting its turn',cmd:'/optivem:issue-triager'},
+ {nm:'Ready',n:37,s:'stuck',why:'37 ready, nobody implementing',cmd:'/optivem:implement'},
+ {nm:'In progress',n:1,s:'slow',why:'1 ticket, 2 days old',cmd:''},
+ {nm:'Review · QA',n:0,s:'ok',why:'empty',cmd:''},
+ {nm:'Done this week',n:23,s:'ok',why:'up from 17 last week',cmd:''}];
+document.getElementById('flow').innerHTML=stages.map(x=>`<div class="st ${x.s==='ok'?'':x.s}"><div class="rail"></div><div class="dot"></div><div class="n">${x.n}</div><div class="nm">${x.nm}</div><div class="why">${esc(x.why)}</div>${x.cmd?`<div class="cmd">${esc(x.cmd)}</div>`:''}</div>`).join('');
+
+const moves=[
+ {s:'stuck',stage:'Intake',what:'Resume or close the refine run #81',why:'Started 12:06 on VALENTINA_DESK, 0 of 21 tickets done, no update since. Intake keeps growing while it holds them.',unb:'frees 21 tickets',do:'Open <a href="https://github.com/optivem/home/issues/81">optivem/home#81</a>: rerun <code>/optivem:refine</code> to pick it up, or close it.'},
+ {s:'stuck',stage:'Ready',what:'Start an implement run',why:'37 tickets are ready and only 1 is in progress. Nothing is pulling work.',unb:'moves 37 ready tickets',do:'Run <code>/optivem:implement</code>.'},
+ {s:'stuck',stage:'Decision',what:'Decide: rename optivem/home?',why:'claude-skills#434 (P0) is about to add the homeRepo setting named after it; renaming later means renaming the setting too.',unb:'unblocks 1 P0',do:'Answer on <a href="https://github.com/optivem/home/issues/52">optivem/home#52</a>.'},
+ {s:'stuck',stage:'Release',what:'Release Optivem.Testing 1.1.10',why:'shop#274 waits for it; the unblock run #80 could not finish without it.',unb:'unblocks shop#274',do:'See <a href="https://github.com/optivem/optivem-testing/issues/7">optivem-testing#7</a>.'},
+ {s:'slow',stage:'Setup',what:'Reload the plugin and run setup',why:'Sessions still run plugin 2.25.1; 2.27.0 is installed and needs 2 new allow rules. Runs follow old rules until then.',unb:'affects every run',do:'Run <code>/reload-plugins</code>, then <code>/optivem:setup</code>. Then tick <a href="https://github.com/optivem/home/issues/56">optivem/home#56</a>.'}];
+document.getElementById('moves').innerHTML=moves.map(m=>`<li class="${m.s}"><div class="what">${esc(m.what)}</div><div class="stage">${esc(m.stage)} · <span class="unb">${esc(m.unb)}</span></div><div class="why">${esc(m.why)}</div><div class="do">${m.do}</div></li>`).join('');
+
+const ok=[
+ {t:'Pipelines',s:'4 of 7 repos green · 3 red, each with a ticket and an agent on it',items:[['shop · acceptance-stage','red · shop#281 · being fixed'],['shop · commit-stage','red · shop#282 · being fixed'],['greeter · qa-stage','red · greeter#14 · being fixed'],['home, claude-skills, gh-optivem, actions','green']]},
+ {t:'Agent runs',s:'1 running · unblock run #80 working',items:[['optivem/home#80 Unblock run','2 of 4 done · last update 12:37']]},
+ {t:'Parked tickets',s:'51 parked · none has a trigger due',items:[['optivem/home#52, #49 and 49 more','review with /optivem:issue-triager']]},
+ {t:'Tickets per repo',s:'257 open across 7 repos',items:[['shop','106'],['claude-skills','79'],['gh-optivem','41'],['home','14'],['greeter','10'],['actions','5'],['optivem-testing','2']]}];
+document.getElementById('okl').innerHTML=ok.map(o=>`<details><summary>${esc(o.t)}<span>${esc(o.s)}</span></summary><ul class="ok">${o.items.map(i=>`<li>${esc(i[0])}<span>${esc(i[1])}</span></li>`).join('')}</ul></details>`).join('');
+}
+</script>
+</body>
+</html>

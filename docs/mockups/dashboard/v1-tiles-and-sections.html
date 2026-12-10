@@ -1,0 +1,175 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Workspace dashboard mockup</title>
+<meta name="claude:search" content="A mockup of a software workspace dashboard. KPI tiles link down to details grouped by repository: failing pipelines with their runs, tickets by status and by label, items waiting on the owner, and open agent runs. Clean newspaper-style tables on white with a deep blue header band.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Red+Hat+Display:wght@500;700&family=Red+Hat+Text:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+/* VOICE work: a status board read every morning, dense and ordered
+   IDEA a station departures board: each tile is a line, each section its platform, grouped by repo
+   PICTURE the five tiles as a strip of jump links; red pipelines drawn as the first, loudest section
+   COLOUR oxford blue band, white panels, magenta for red/failing, amber for stale, quiet greys
+   TYPE Red Hat Display headings + Red Hat Text
+   LAYOUT title band with tiles across; sections stacked below, each grouped by repo; phone stacks tiles 2-up */
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#070f26);--ink:light-dark(#0b1630,#e7ecf7);--mut:light-dark(#4f5b73,#a3aec4);--line:light-dark(#dfe4ee,#1f2b4a);--band:#0b1f4b;--panel:light-dark(#f5f7fb,#0d1834);--bad:light-dark(#c40d52,#ff5c95);--warn:light-dark(#8a5a00,#ffc04d);--ok:light-dark(#1d7a46,#5fd39a);--link:light-dark(#0a4fd6,#8fb8ff)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html{scroll-padding-top:16px;scroll-behavior:smooth}
+@media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 "Red Hat Text",system-ui,sans-serif;overflow-x:clip}
+a{color:var(--link)}
+h1,h2,h3{font-family:"Red Hat Display",system-ui,sans-serif;letter-spacing:-.02em;line-height:1.1;margin:0}
+.band{padding:clamp(24px,4vw,48px) max(5vw,16px)}
+.wrap{max-width:1240px;margin:0 auto}
+header.band{background:var(--band);color:#fff}
+header h1{font-size:clamp(28px,4vw,44px);font-weight:700;text-wrap:balance;max-width:24ch}
+header p{margin:8px 0 0;color:#c9d4ee}
+.tiles{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:12px;margin-top:28px}
+.tile{display:block;background:#fff;color:#0b1630;border-radius:10px;padding:16px 18px;text-decoration:none;border:2px solid transparent;min-height:44px}
+.tile:hover,.tile:focus-visible{border-color:#8fd3ff;outline:none}
+.tile .v{font:700 clamp(30px,4vw,40px)/1 "Red Hat Display",sans-serif}
+.tile .l{font-weight:600;margin-top:6px}
+.tile .s{color:#4f5b73;font-size:13px;margin-top:2px}
+.tile.bad .v{color:#c40d52}.tile.warn .v{color:#8a5a00}
+.tile .go{font-size:13px;color:#0a4fd6;margin-top:8px}
+section{border-top:1px solid var(--line)}
+section h2{font-size:28px;display:flex;gap:12px;align-items:baseline;flex-wrap:wrap}
+section h2 .n{font-size:16px;font-family:"Red Hat Text";color:var(--mut);font-weight:500;letter-spacing:0}
+.lede{color:var(--mut);margin:6px 0 20px;max-width:70ch}
+.top{font-size:13px;float:right;margin-top:6px}
+details.repo{border:1px solid var(--line);border-radius:8px;margin-bottom:10px;background:var(--panel)}
+details.repo>summary{cursor:pointer;padding:12px 16px;display:flex;gap:12px;align-items:center;font-weight:600;min-height:44px;list-style:none}
+details.repo>summary::-webkit-details-marker{display:none}
+details.repo>summary::before{content:"\25B8";color:var(--mut);transition:transform .15s}
+details.repo[open]>summary::before{transform:rotate(90deg)}
+summary .cnt{margin-left:auto;font-variant-numeric:tabular-nums;color:var(--mut);font-weight:500;white-space:nowrap}
+.items{list-style:none;margin:0;padding:0 16px 12px}
+.items li{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:4px 12px;padding:10px 0;border-top:1px solid var(--line);align-items:baseline}
+.tag{font-size:13px;font-weight:600;padding:2px 8px;border-radius:99px;white-space:nowrap;border:1px solid currentColor}
+.t-decision{color:var(--link)}.t-human{color:var(--ok)}.t-parked{color:var(--mut)}.t-fail{color:var(--bad)}.t-wait{color:var(--warn)}.t-stale{color:var(--warn)}
+.meta{color:var(--mut);font-size:13px;white-space:nowrap}
+.sub{grid-column:2/-1;color:var(--mut);font-size:14px}
+.scroll{overflow-x:auto}
+table{border-collapse:collapse;width:100%;font-variant-numeric:tabular-nums}
+th,td{padding:8px 10px;border-bottom:1px solid var(--line);text-align:right;white-space:nowrap}
+th:first-child,td:first-child{text-align:left}
+th{font-size:13px;color:var(--mut);font-weight:600}
+td.z{color:var(--line)}
+tfoot td{font-weight:700}
+.note{font-size:13px;color:var(--mut)}
+.grid2{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,520px),1fr));gap:32px}
+h3{font-size:18px;margin-bottom:8px}
+.new{display:inline-block;font-size:13px;font-weight:600;color:#0b1f4b;background:#8fd3ff;border-radius:4px;padding:0 6px;margin-left:6px;vertical-align:middle}
+@media(max-width:600px){table{font-size:13px}th,td{padding:6px 4px}.items li{grid-template-columns:minmax(0,1fr) auto}.items li .tag{grid-column:1/-1;justify-self:start}.sub{grid-column:1/-1}}
+</style>
+</head>
+<body>
+<header class="band"><div class="wrap">
+<h1 id="finding">3 pipelines red, 37 tickets ready, 46 things need you</h1>
+<p>Workspace · 7 repos · built 2026-12-10 14:00 UTC · mockup for optivem/claude-skills#664, sample numbers</p>
+<nav class="tiles" id="tiles" aria-label="Summary"></nav>
+</div></header>
+
+<main>
+<section class="band" id="pipelines"><div class="wrap">
+<a class="top" href="#finding">Back to top</a>
+<h2>Pipelines red <span class="n" id="pn"></span><span class="new">new</span></h2>
+<p class="lede">Each failing workflow on the default branch, with its commit and run. "Untracked" means no <code>Pipeline red:</code> ticket exists yet.</p>
+<div id="pipes"></div>
+</div></section>
+
+<section class="band" id="tickets"><div class="wrap">
+<a class="top" href="#finding">Back to top</a>
+<h2>Tickets per repo <span class="n" id="tn"></span></h2>
+<p class="lede">By status label on the left, by priority and kind on the right. Every number opens the matching GitHub search; empty cells show a dash so the columns survive a copy-paste.</p>
+<div class="grid2">
+<div><h3>By status</h3><div class="scroll"><table id="bystatus"></table></div></div>
+<div><h3>By label <span class="new">new</span></h3><div class="scroll"><table id="bylabel"></table></div></div>
+</div>
+</div></section>
+
+<section class="band" id="waiting"><div class="wrap">
+<a class="top" href="#finding">Back to top</a>
+<h2>Waiting on you <span class="n" id="wn"></span></h2>
+<p class="lede">Each ticket once, grouped by repo. Decision: the title starts with "Decide:" or it has the <code>decision</code> label. Human: the <code>human</code> label. Parked tickets are counted apart and folded away.</p>
+<div id="wait"></div>
+</div></section>
+
+<section class="band" id="runs"><div class="wrap">
+<a class="top" href="#finding">Back to top</a>
+<h2>Open runs <span class="n" id="rn"></span></h2>
+<p class="lede">Implement, refine and unblock sessions with a run ticket still open in optivem/home. Stale: no update for longer than <code>runStaleHours</code>.</p>
+<div id="runl"></div>
+</div></section>
+<p class="band note" style="padding-top:0">Mockup. Real ticket numbers in optivem/home; pipeline failures, label counts and the other repos' items are sample.</p>
+</main>
+
+<script>
+{
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const gh=(r,q)=>`https://github.com/optivem/${r}/issues?q=${encodeURIComponent('is:issue is:open '+(q||''))}`;
+const repos=[
+ {r:'home',st:[14,0,0,0,0],lb:[1,1,4,0,8,3,4,2,0]},
+ {r:'claude-skills',st:[40,34,5,0,0],lb:[2,9,41,6,21,10,8,3,2]},
+ {r:'gh-optivem',st:[41,0,0,0,0],lb:[0,3,22,4,12,5,6,2,1]},
+ {r:'shop',st:[3,71,31,1,0],lb:[1,14,60,12,19,18,12,6,2]},
+ {r:'greeter',st:[6,3,1,0,0],lb:[0,1,6,1,2,2,1,0,0]},
+ {r:'actions',st:[5,0,0,0,0],lb:[0,1,3,0,1,1,1,0,0]},
+ {r:'optivem-testing',st:[2,0,0,0,0],lb:[0,1,1,0,0,1,0,0,0]}];
+const stH=['Intake','Backlog','Ready','In progress','Review · QA'],stQ=['no:label','label:"status: backlog"','label:"status: ready"','label:"status: in progress"','label:"status: in review"'];
+const lbH=['P0','P1','P2','P3','No P','bug','decision','human','deferred'],lbQ=['label:P0','label:P1','label:P2','label:P3','-label:P0 -label:P1 -label:P2 -label:P3','label:bug','label:decision','label:human','label:deferred'];
+const pipes=[
+ {r:'shop',wf:'commit-stage',sha:'4e1a9c2',run:'run 12873',age:'3 h',kind:'fail',track:'untracked'},
+ {r:'shop',wf:'acceptance-stage',sha:'4e1a9c2',run:'run 12880',age:'2 h',kind:'fail',track:'shop#281'},
+ {r:'greeter',wf:'qa-stage',sha:'b07d3e1',run:'run 4410',age:'26 h',kind:'fail',track:'greeter#14'},
+ {r:'claude-skills',wf:'release',sha:'9c2f6aa',run:'run 7731',age:'5 h',kind:'wait',track:'waits on approval: production'}];
+const wait=[
+ {r:'home',items:[
+  ['decision',52,'Decide: rename the optivem/home repo to something else?','P1'],
+  ['decision',49,'Decide: name the Optivem methodology','P2'],
+  ['human',56,'Your actions after implement run 2026-12-10',''],
+  ['parked',52,'Decide: rename the optivem/home repo to something else?','P1']]},
+ {r:'claude-skills',n:[8,3,10]},{r:'gh-optivem',n:[6,2,5]},{r:'shop',n:[12,6,18]},{r:'greeter',n:[1,0,2]},{r:'actions',n:[1,0,1]},{r:'optivem-testing',n:[0,0,1]}];
+const runs=[
+ {ref:81,kind:'refine',done:0,tot:21,pc:'VALENTINA_DESK',start:'12:06 UTC',upd:'12:06 UTC',stale:true},
+ {ref:80,kind:'unblock',done:2,tot:4,pc:'VALENTINA_DESK',start:'11:55 UTC',upd:'12:37 UTC',stale:false}];
+
+const sum=a=>a.reduce((x,y)=>x+y,0);
+const red=pipes.filter(p=>p.kind==='fail').length;
+const ready=sum(repos.map(x=>x.st[2])), open=sum(repos.map(x=>sum(x.st)));
+const wc=wait.map(w=>w.items?['decision','human','parked'].map(k=>w.items.filter(i=>i[0]===k).length):w.n);
+const wDec=sum(wc.map(c=>c[0])),wHum=sum(wc.map(c=>c[1])),wPark=sum(wc.map(c=>c[2]));
+const stale=runs.filter(r=>r.stale).length;
+const tiles=[
+ ['#pipelines','bad',red,'Pipelines red',`of 7 repos · ${pipes.length-red} waiting on approval`],
+ ['#tickets','',ready,'Ready','tickets ready to implement'],
+ ['#waiting','',wDec+wHum,'Waiting on you',`decision ${wDec} · human ${wHum} · parked ${wPark} apart`],
+ ['#tickets','',open,'Open tickets','by status and by label'],
+ ['#runs',stale?'warn':'',runs.length,'Open runs',stale?`${stale} stale · #${runs.find(r=>r.stale).ref} no update since start`:'all moving']];
+document.getElementById('tiles').innerHTML=tiles.map(t=>`<a class="tile ${t[1]}" href="${t[0]}"><div class="v">${t[2]}</div><div class="l">${t[3]}</div><div class="s">${esc(t[4])}</div><div class="go">Details below</div></a>`).join('');
+document.getElementById('finding').textContent=`${red} pipelines red, ${ready} tickets ready, ${wDec+wHum} things need you`;
+
+const byRepo={};pipes.forEach(p=>(byRepo[p.r]=byRepo[p.r]||[]).push(p));
+document.getElementById('pn').textContent=`${red} failing · ${pipes.length-red} waiting`;
+document.getElementById('pipes').innerHTML=Object.entries(byRepo).map(([r,ps])=>`<details class="repo" open><summary>optivem/${r}<span class="cnt">${ps.length}</span></summary><ul class="items">${ps.map(p=>`<li><span class="tag ${p.kind==='fail'?'t-fail':'t-wait'}">${p.kind==='fail'?'failing':'waiting'}</span><a href="https://github.com/optivem/${r}/actions">${esc(p.wf)}</a><span class="meta">${p.age} ago</span><span class="sub">commit ${p.sha} · ${p.run} · ${p.track.startsWith('untracked')?'<b style="color:var(--bad)">untracked</b>':esc(p.track)}</span></li>`).join('')}</ul></details>`).join('');
+
+const cell=(r,v,q)=>v?`<td><a href="${gh(r,q)}">${v}</a></td>`:'<td class="z">–</td>';
+const tbl=(id,H,Q,key)=>{document.getElementById(id).innerHTML=`<thead><tr><th>Repo</th>${H.map(h=>`<th>${h}</th>`).join('')}${key==='st'?'<th>Total</th>':''}</tr></thead><tbody>${repos.map(x=>`<tr id="${key}-${x.r}"><td>${x.r}</td>${x[key].map((v,i)=>cell(x.r,v,Q[i])).join('')}${key==='st'?`<td>${sum(x.st)}</td>`:''}</tr>`).join('')}</tbody><tfoot><tr><td>All</td>${H.map((_,i)=>`<td>${sum(repos.map(x=>x[key][i]))||'–'}</td>`).join('')}${key==='st'?`<td>${open}</td>`:''}</tr></tfoot>`};
+tbl('bystatus',stH,stQ,'st');tbl('bylabel',lbH,lbQ,'lb');
+document.getElementById('tn').textContent=`${open} open`;
+
+document.getElementById('wn').textContent=`${wDec+wHum} · ${wPark} parked`;
+document.getElementById('wait').innerHTML=wait.map((w,i)=>{const c=wc[i];if(!sum(c))return'';
+ const body=w.items?`<ul class="items">${w.items.map(t=>`<li><span class="tag t-${t[0]}">${t[0]}</span><a href="https://github.com/optivem/${w.r}/issues/${t[1]}">#${t[1]} ${esc(t[2])}</a><span class="meta">${t[3]}</span></li>`).join('')}</ul>`
+  :`<p style="padding:0 16px 12px;margin:0" class="note">Items listed here like optivem/home's. <a href="${gh(w.r,'label:decision')}">Decisions</a> · <a href="${gh(w.r,'label:human')}">Human</a> · <a href="${gh(w.r,'label:deferred')}">Parked</a></p>`;
+ return `<details class="repo"${i===0?' open':''} id="wait-${w.r}"><summary>optivem/${w.r}<span class="cnt">decision ${c[0]} · human ${c[1]} · parked ${c[2]}</span></summary>${body}</details>`}).join('');
+
+document.getElementById('rn').textContent=`${runs.length} open${stale?` · ${stale} stale`:''}`;
+document.getElementById('runl').innerHTML=`<details class="repo" open><summary>optivem/home<span class="cnt">${runs.length}</span></summary><ul class="items">${runs.map(r=>`<li><span class="tag ${r.stale?'t-stale':'t-human'}">${r.stale?'stale':'moving'}</span><a href="https://github.com/optivem/home/issues/${r.ref}">#${r.ref} ${r.kind[0].toUpperCase()+r.kind.slice(1)} run 2026-12-10</a><span class="meta">${r.done}/${r.tot} done</span><span class="sub">${r.kind} · ${r.pc} · started ${r.start} · last update ${r.upd}</span></li>`).join('')}</ul></details>`;
+}
+</script>
+</body>
+</html>

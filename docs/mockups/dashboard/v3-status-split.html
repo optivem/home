@@ -1,0 +1,129 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Workspace dashboard mockup v3</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Red+Hat+Display:wght@500;700&family=Red+Hat+Text:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#070f26);--ink:light-dark(#0b1630,#e7ecf7);--mut:light-dark(#4f5b73,#a3aec4);--line:light-dark(#dfe4ee,#1f2b4a);--panel:light-dark(#f5f7fb,#0d1834);--bad:light-dark(#c40d52,#ff5c95);--link:light-dark(#0a4fd6,#8fb8ff)}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 "Red Hat Text",system-ui,sans-serif;overflow-x:clip}
+a{color:var(--link)}
+h1,h2,h3{font-family:"Red Hat Display",system-ui,sans-serif;letter-spacing:-.02em;line-height:1.1;margin:0}
+.band{padding:clamp(24px,4vw,44px) max(5vw,16px)}
+.wrap{max-width:1240px;margin:0 auto}
+header{background:#0b1f4b;color:#fff}
+header h1{font-size:clamp(28px,4vw,44px);text-wrap:balance;max-width:28ch}
+header p{margin:8px 0 0;color:#c9d4ee}
+h2{font-size:26px;display:flex;gap:12px;align-items:baseline;flex-wrap:wrap}
+h2 small{font:500 15px "Red Hat Text";color:var(--mut);letter-spacing:0}
+.lede{color:var(--mut);margin:6px 0 18px;max-width:72ch}
+main section{border-top:1px solid var(--line)}
+.stuck{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,480px),1fr));gap:20px}
+.card{border:2px solid var(--bad);border-radius:10px;padding:16px 18px}
+.card h3{font-size:18px;color:var(--bad);margin-bottom:6px}
+.card ul{list-style:none;margin:0;padding:0}
+.card li{padding:8px 0;border-top:1px solid var(--line);display:grid;grid-template-columns:minmax(0,1fr) auto;gap:2px 12px}
+.card li:first-child{border-top:0}
+.card .m{color:var(--mut);font-size:14px;grid-column:1/-1}
+.card .age{color:var(--mut);font-size:13px;white-space:nowrap}
+.bar{display:flex;height:44px;border-radius:8px;overflow:hidden;margin:8px 0 18px}
+.bar button{border:0;padding:0;cursor:pointer;min-width:6px}
+.bar button:focus-visible{outline:3px solid var(--ink);outline-offset:-3px}
+.stats{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:10px}
+.stat{text-align:left;font:inherit;color:inherit;background:var(--panel);border:2px solid transparent;border-radius:10px;padding:12px 14px;cursor:pointer;min-height:44px}
+.stat:hover{border-color:var(--line)}
+.stat[aria-pressed=true]{border-color:var(--ink);background:var(--bg)}
+.stat .sw{display:inline-block;width:12px;height:12px;border-radius:3px;margin-right:8px;vertical-align:-1px}
+.stat .v{font:700 30px/1 "Red Hat Display";margin-top:8px;font-variant-numeric:tabular-nums}
+.stat .d{font-size:13px;color:var(--mut);margin-top:4px}
+.detail{margin-top:24px;border:1px solid var(--line);border-radius:10px;padding:18px}
+.detail h3{font-size:20px}
+.detail .def{color:var(--mut);margin:4px 0 14px;font-size:15px}
+.rows{display:grid;gap:8px}
+.row{display:grid;grid-template-columns:140px minmax(0,1fr) 48px;gap:12px;align-items:center}
+.row .track{height:22px;background:var(--panel);border-radius:4px;overflow:hidden}
+.row .fill{height:100%;border-radius:4px}
+.row .num{text-align:right;font-variant-numeric:tabular-nums;font-weight:600}
+.row.zero{color:var(--mut)}
+.warn{margin-top:14px;font-size:14px;color:var(--mut)}
+.note{font-size:13px;color:var(--mut)}
+@media(max-width:600px){.row{grid-template-columns:100px minmax(0,1fr) 40px;font-size:14px}}
+</style>
+</head>
+<body>
+<header class="band"><div class="wrap">
+<h1 id="finding"></h1>
+<p>Workspace · 7 repos · mockup v3, sample numbers</p>
+</div></header>
+
+<main>
+<section class="band"><div class="wrap">
+<h2>Stuck <small id="stuckn"></small></h2>
+<p class="lede">Work that has stopped. Each one says why and what moves it.</p>
+<div class="stuck">
+ <div class="card"><h3>Pipelines red</h3><ul id="pipes"></ul></div>
+ <div class="card"><h3>Stuck tickets and runs</h3><ul id="stuckl"></ul></div>
+</div>
+</div></section>
+
+<section class="band"><div class="wrap">
+<h2>All open tickets <small id="total"></small></h2>
+<p class="lede">Every open ticket sits in exactly one status, so the statuses add up to the total. Click a status to see it per repo.</p>
+<div class="bar" id="bar" role="group" aria-label="Open tickets by status"></div>
+<div class="stats" id="stats"></div>
+<div class="detail" id="detail"></div>
+</div></section>
+<p class="band note" style="padding-top:0">Mockup for optivem/claude-skills#664. Repo totals are from today's page; the split into statuses, the pipelines and the stuck tickets are sample, apart from run #81.</p>
+</main>
+
+<script>
+{
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const S=[
+ {k:'stuck',nm:'Stuck',c:'#e0115f',def:'Label stuck (or blocker), a red-pipeline ticket, or in progress with no update for 2 days.',q:'label:stuck'},
+ {k:'you',nm:'Needs you',c:'#ff8a3d',def:'Label decision or human, or a title starting with "Decide:". Not deferred.',q:'label:decision,human'},
+ {k:'deferred',nm:'Deferred',c:'#9aa5bd',def:'Label deferred: parked on purpose until a trigger.',q:'label:deferred'},
+ {k:'review',nm:'In review · QA',c:'#7b4dff',def:'Label status: in-review, in-acceptance or in-qa.',q:'label:"status: in-review"'},
+ {k:'prog',nm:'In progress',c:'#0a5cff',def:'Label status: in-progress.',q:'label:"status: in-progress"'},
+ {k:'ready',nm:'Ready',c:'#1fa463',def:'Label status: ready or status: selected.',q:'label:"status: ready"'},
+ {k:'backlog',nm:'Backlog',c:'#8fd3ff',def:'Label status: backlog.',q:'label:"status: backlog"'},
+ {k:'intake',nm:'Intake',c:'#d6dbe6',def:'No status label yet: not triaged.',q:'-label:"status: backlog" -label:"status: ready" -label:"status: in-progress"'}];
+const R={ /* per repo, in S order */
+ 'shop':[3,8,18,0,0,0,0,77],'claude-skills':[2,6,10,0,1,5,34,21],'gh-optivem':[1,4,5,0,0,0,0,31],
+ 'home':[0,3,4,0,0,0,0,7],'greeter':[0,1,2,0,0,1,3,3],'actions':[0,1,1,0,0,0,0,3],'optivem-testing':[0,1,0,0,0,0,0,1]};
+const noStatus=['shop','actions','optivem-testing'];
+const pipes=[['shop · commit-stage','commit 4e1a9c2 · untracked: no ticket yet','3 h'],['shop · acceptance-stage','commit 4e1a9c2 · shop#281','2 h'],['greeter · qa-stage','commit b07d3e1 · greeter#14','26 h']];
+const stuck=[
+ ['optivem/home#81 Refine run','0 of 21 done, no update since start. Rerun /optivem:refine or close it.','40 min'],
+ ['claude-skills#434 homeRepo setting (P0)','Waits on the decision in home#52 (rename home?).','1 d'],
+ ['shop#274','Waits on the Optivem.Testing 1.1.10 release (optivem-testing#7).','1 d'],
+ ['gh-optivem#58','Label stuck: the agent gave up after 3 tries on a failing test.','2 d']];
+
+const tot=S.map((_,i)=>Object.values(R).reduce((a,r)=>a+r[i],0));
+const all=tot.reduce((a,b)=>a+b,0);
+document.getElementById('finding').textContent=`${pipes.length} pipelines red and ${tot[0]} tickets stuck; ${tot[1]} need you`;
+document.getElementById('stuckn').textContent=`${pipes.length} pipelines · ${stuck.length} tickets and runs`;
+const li=x=>`<li><span>${esc(x[0])}</span><span class="age">${esc(x[2])}</span><span class="m">${esc(x[1])}</span></li>`;
+document.getElementById('pipes').innerHTML=pipes.map(li).join('');
+document.getElementById('stuckl').innerHTML=stuck.map(li).join('');
+document.getElementById('total').textContent=`${all} open`;
+
+let sel=0;
+const draw=()=>{
+ document.getElementById('bar').innerHTML=S.map((s,i)=>`<button type="button" data-i="${i}" style="flex:${tot[i]} 0 0;background:${s.c}" aria-label="${s.nm}: ${tot[i]}" title="${s.nm}: ${tot[i]}"></button>`).join('');
+ document.getElementById('stats').innerHTML=S.map((s,i)=>`<button type="button" class="stat" data-i="${i}" aria-pressed="${i===sel}"><span class="sw" style="background:${s.c}"></span>${s.nm}<div class="v">${tot[i]}</div><div class="d">${Math.round(tot[i]/all*100)}% of open</div></button>`).join('');
+ const s=S[sel],rows=Object.entries(R).map(([r,v])=>[r,v[sel]]).sort((a,b)=>b[1]-a[1]),mx=Math.max(1,...rows.map(x=>x[1]));
+ const gh=r=>`https://github.com/optivem/${r}/issues?q=${encodeURIComponent('is:issue is:open '+s.q)}`;
+ document.getElementById('detail').innerHTML=`<h3>${s.nm}: ${tot[sel]} tickets per repo</h3><p class="def">${esc(s.def)}</p><div class="rows">${rows.map(([r,n])=>`<div class="row${n?'':' zero'}"><span>${n?`<a href="${gh(r)}">${r}</a>`:r}</span><div class="track"><div class="fill" style="width:${n/mx*100}%;background:${s.c}"></div></div><span class="num">${n||'–'}</span></div>`).join('')}</div>${sel===7?`<p class="warn">${noStatus.join(', ')} have no status labels, so all their tickets count as intake until labelled.</p>`:''}`;
+};
+const pick=e=>{const b=e.target.closest('[data-i]');if(b){sel=+b.dataset.i;draw();}};
+document.getElementById('bar').addEventListener('click',pick);
+document.getElementById('stats').addEventListener('click',pick);
+draw();
+}
+</script>
+</body>
+</html>
