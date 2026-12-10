@@ -5,9 +5,9 @@
 #   bash scripts/build-dashboard.sh [<repo>...]     (uses your gh login when GH_TOKEN is unset)
 # <repo>: only these scope.json repos (e.g. greeter, for a quick test); default: all of scope.json.
 #
-# Needs GH_TOKEN: a token that reads every scope.json repo (home also holds the implement runs, homeRepo)
-# and the org's Project boards (until optivem/claude-skills#281 and optivem/home#38):
-# the org secret PROJECT_TOKEN on GitHub, the same PAT as the GH_TOKEN variable on Cloudflare.
+# Needs GH_TOKEN: a token that reads every scope.json repo (home also holds the implement runs, homeRepo);
+# no Project boards are read (repoBoard: none below). On GitHub that is the secret PROJECT_TOKEN,
+# the same PAT as the GH_TOKEN variable on Cloudflare.
 # PLUGIN_REF picks the optivem/claude-skills branch or tag of the plugin scripts (default: main).
 #
 # Fails (exit 1, nothing in site/) when a tool, the plugin, a clone or any repo read fails:
