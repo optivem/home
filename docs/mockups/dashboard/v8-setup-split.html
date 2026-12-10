@@ -85,24 +85,20 @@ svg text{font:13px "Red Hat Text",sans-serif;fill:var(--mut);paint-order:stroke;
 .setup{border:1px solid var(--line);border-radius:10px;padding:14px 18px}
 .setup>summary{list-style:none;cursor:pointer;display:flex;gap:12px;align-items:center;min-height:44px;font-weight:600;font-size:17px}
 .setup>summary::-webkit-details-marker{display:none}
-.setup .sact{margin-left:auto;white-space:nowrap;font-size:15px;font-weight:600;border-radius:8px;padding:6px 12px;border:2px solid var(--warn);color:var(--warn);background:color-mix(in srgb,var(--warn) 10%,var(--bg))}
-.setup .sact code{background:none;border:0;padding:0;color:inherit;font-weight:600}
+.setup .sact{margin-left:auto;white-space:nowrap;font-size:15px;font-weight:400;color:var(--mut)}
+.setup .lt{width:18px;height:18px;border-radius:50%;background:var(--warn);flex:none}
 .setup .tix{color:var(--link);font-size:14px;font-weight:400}
 .setup[open] .tix{display:none}
 .t td.c,.t th.c{text-align:center}
 .na{color:var(--off)}
 .fixc{white-space:nowrap}
-.ck .row{display:grid;grid-template-columns:34px minmax(0,170px) minmax(0,1fr) auto;gap:4px 14px;align-items:center;padding:14px 18px;min-height:52px}
+.ck .row{display:grid;grid-template-columns:34px 28px minmax(0,170px) minmax(0,1fr) auto;gap:4px 14px;align-items:center;padding:14px 18px;min-height:52px}
 .ck>summary.row{list-style:none;cursor:pointer}
-.ck .fixr{justify-self:end;white-space:nowrap;font-size:15px;font-weight:600;border-radius:8px;padding:6px 12px;border:2px solid var(--ok);color:var(--ok)}
-.ck .fixr code{background:none;border:0;padding:0;color:inherit;font-weight:600}
-.ck.red .fixr{border-color:var(--bad);color:var(--bad);background:color-mix(in srgb,var(--bad) 10%,var(--bg))}
-.ck.amber .fixr{border-color:var(--warn);color:var(--warn);background:color-mix(in srgb,var(--warn) 10%,var(--bg))}
-.ck.red .fixr a,.ck.amber .fixr a{color:inherit}
-.ck .fixr .prop{border-color:currentColor;color:inherit}
+.ck .fixr{justify-self:end;white-space:nowrap;font-size:15px;color:var(--mut)}
+.ck .fixr code{font-size:14px}
 .ck .tix{color:var(--link);font-size:14px}
 .ck[open] .tix{display:none}
-@media(max-width:860px){.ck .row{grid-template-columns:28px minmax(0,1fr)}.ck .nm{grid-column:2}.ck .one,.ck .fixr{grid-column:2/-1;justify-self:start}}
+@media(max-width:860px){.ck .row{grid-template-columns:28px 24px minmax(0,1fr)}.ck .one,.ck .fixr{grid-column:3/-1;justify-self:start}}
 </style>
 </head>
 <body>
@@ -116,7 +112,7 @@ svg text{font:13px "Red Hat Text",sans-serif;fill:var(--mut);paint-order:stroke;
 <section class="band"><div class="wrap">
 <h2>Setup</h2>
 <p class="lede">One-off: done once per repo, then it stays green.</p>
-<details class="setup" id="setup"><summary><span id="setupsum"></span><span class="sact" id="setupact"></span></summary>
+<details class="setup" id="setup"><summary><span class="lt"></span><span id="setupsum"></span><span class="sact" id="setupact"></span></summary>
 <div class="scroll" style="margin-top:12px"><table class="t" id="setupgrid"></table></div>
 <p class="sub" style="margin:6px 0 0" id="setupok"></p>
 <p class="sub" style="margin:10px 0 0">Your computers are not on this page: the session start on each computer says what to run there.</p>
@@ -125,7 +121,7 @@ svg text{font:13px "Red Hat Text",sans-serif;fill:var(--mut);paint-order:stroke;
 
 <section class="band"><div class="wrap">
 <h2>Checks</h2>
-<p class="lede">What is going on now, in order, each with its state or the one command that fixes it. Your phone gets a notification when a row turns red.</p>
+<p class="lede">What is going on now, in order, each with the one command that fixes it. Red: a pipeline or watcher is broken. Yellow: work needs you. Your phone gets a notification when a row turns red.</p>
 <div class="checks" id="checks"></div>
 </div></section>
 
@@ -167,23 +163,23 @@ const checks=[
  {nm:'Watchers',s:'red',one:'greeter sonar-findings failed its last run',fix:['<a href="#">Open its last run</a>']},
  {nm:'Trunk',s:'red',one:'shop, greeter, optivem-testing, hub are red',fix:['<code>/optivem:implement</code>'],
   tickets:[['shop#291','Pipeline red: acceptance-stage','3 h'],['greeter#16','Pipeline red: acceptance-stage','5 h'],['optivem-testing#9','Pipeline red: release stages','1 d']],q:'is:open org:optivem in:title "Pipeline red"'},
- {nm:'Stale',s:'red',one:'3 runs idle 6 h to 1 d; one at 0/3',fix:['<code>/optivem:triage --stale</code> '+P],
+ {nm:'Stale',s:'amber',one:'3 runs idle 6 h to 1 d; one at 0/3',fix:['<code>/optivem:triage --stale</code> '+P],
   tickets:[['home#81','Refine run','6 h'],['home#80','Unblock run','1 d'],['home#77','Implement run','8 h','0/3']],q:'is:open repo:optivem/home label:run'},
  {nm:'Blocked',s:'amber',one:'shop#274 waits on optivem-testing#7',fix:['<code>/optivem:unblock</code>'],
   tickets:[['shop#274','Use Optivem.Testing 1.1.10 assertions','3 d']],q:'is:open org:optivem label:stuck'},
- {nm:'Waiting on you',s:'red',one:'1 decision, 1 release',fix:['<code>/optivem:unblock</code>'],
+ {nm:'Waiting on you',s:'amber',one:'1 decision, 1 release',fix:['<code>/optivem:unblock</code>'],
   tickets:[['home#52','Decide: rename optivem/home?','6 d','blocks claude-skills#434 (P0)'],['optivem-testing#7','Release Optivem.Testing 1.1.10','2 d','blocks shop#274']],q:'is:open org:optivem label:decision,human'},
  {nm:'Flow',s:'amber',one:'92 Ready, 0 In progress; 77 not triaged',fix:['<code>/optivem:implement</code>, then <code>/optivem:triage</code>']},
  {nm:'Deferred',s:'green',one:'none due'}];
 
 const red=checks.filter(c=>c.s==='red'),amb=checks.filter(c=>c.s==='amber'),grn=checks.filter(c=>c.s==='green');
 document.getElementById('finding').textContent=`${red[0].nm}: ${red[0].one}`;
-document.getElementById('tally').innerHTML=[['--warn',todo.length+' repos','setup'],['--bad',red.length,'red'],['--warn',amb.length,'amber'],['--ok',grn.length,'green']].map(t=>`<span><i style="background:var(${t[0]})"></i>${t[1]} ${t[2]}</span>`).join('');
+document.getElementById('tally').innerHTML=[['--warn',todo.length+' repos','setup'],['--bad',red.length,'red'],['--warn',amb.length,'yellow'],['--ok',grn.length,'green']].map(t=>`<span><i style="background:var(${t[0]})"></i>${t[1]} ${t[2]}</span>`).join('');
 document.getElementById('checks').innerHTML=checks.map((c,i)=>{
- const fix=`<span class="fixr">${c.fix?c.fix.join(''):'✓ OK'}</span>`;
+ const fix=`<span class="fixr">${c.fix?c.fix.join(''):''}</span>`;
  const n=c.tickets?c.tickets.length:0;
  const one=`<span class="one">${esc(c.one)}${n?`<span class="tix"> · ${n} ticket${n>1?'s':''} ▸</span>`:''}</span>`;
- const head=`<span class="no">${i+1}</span><span class="nm">${esc(c.nm)}</span>${one}${fix}`;
+ const head=`<span class="no">${i+1}</span><span class="lt" aria-label="${c.s}"></span><span class="nm">${esc(c.nm)}</span>${one}${fix}`;
  if(!n)return `<div class="ck ${c.s}"><div class="row">${head}</div></div>`;
  return `<details class="ck ${c.s}"><summary class="row">${head}</summary><div class="body">${tk(c.tickets)}<p class="sub" style="margin:6px 0 0"><a href="${gh(c.q)}">All on GitHub</a></p></div></details>`;}).join('');
 /* flow line: real totals from the build of Dec 10 */
