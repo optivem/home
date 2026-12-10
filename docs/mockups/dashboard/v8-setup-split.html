@@ -85,8 +85,10 @@ svg text{font:13px "Red Hat Text",sans-serif;fill:var(--mut);paint-order:stroke;
 .setup{border:1px solid var(--line);border-radius:10px;padding:14px 18px}
 .setup>summary{list-style:none;cursor:pointer;display:flex;gap:12px;align-items:center;min-height:44px;font-weight:600;font-size:17px}
 .setup>summary::-webkit-details-marker{display:none}
-.setup .lt{width:18px;height:18px;border-radius:50%;background:var(--warn);flex:none}
-.setup.done .lt{background:var(--ok)}
+.setup .sact{margin-left:auto;white-space:nowrap;font-size:15px;font-weight:600;border-radius:8px;padding:6px 12px;border:2px solid var(--warn);color:var(--warn);background:color-mix(in srgb,var(--warn) 10%,var(--bg))}
+.setup .sact code{background:none;border:0;padding:0;color:inherit;font-weight:600}
+.setup .tix{color:var(--link);font-size:14px;font-weight:400}
+.setup[open] .tix{display:none}
 .t td.c,.t th.c{text-align:center}
 .na{color:var(--off)}
 .fixc{white-space:nowrap}
@@ -113,13 +115,11 @@ svg text{font:13px "Red Hat Text",sans-serif;fill:var(--mut);paint-order:stroke;
 <main>
 <section class="band"><div class="wrap">
 <h2>Setup</h2>
-<p class="lede">One-off: done once per repo and per computer, then it stays green.</p>
-<details class="setup" id="setup" open><summary><span class="lt"></span><span id="setupsum"></span></summary>
+<p class="lede">One-off: done once per repo, then it stays green.</p>
+<details class="setup" id="setup"><summary><span id="setupsum"></span><span class="sact" id="setupact"></span></summary>
 <div class="scroll" style="margin-top:12px"><table class="t" id="setupgrid"></table></div>
 <p class="sub" style="margin:6px 0 0" id="setupok"></p>
-<h3 style="margin-top:22px">This computer <span class="prop">proposed</span></h3>
-<div class="scroll"><table class="t" id="machine"></table></div>
-<p class="sub" style="margin:6px 0 0">The page cannot see your computer: <code>/optivem:setup</code> would write what it found to <code>machines/&lt;name&gt;.json</code> in home, and the build reads it.</p>
+<p class="sub" style="margin:10px 0 0">Your computers are not on this page: the session start on each computer says what to run there.</p>
 </details>
 </div></section>
 
@@ -143,7 +143,7 @@ svg text{font:13px "Red Hat Text",sans-serif;fill:var(--mut);paint-order:stroke;
 </div></section>
 
 <p class="band note" style="padding-top:0">This build: 28 calls in 41 s · 4,912 of 5,000 left, resets 13:00 · <a href="#">calls.log</a></p>
-<p class="band note" style="padding-top:0">Mockup v8 for optivem/claude-skills#670: v7 with less text, and the one-off setup (workflows exist, Actions enabled, labels, setup run on this computer) split from the ongoing checks. Real: the 11 repos, which have watchers, ticket counts, red pipelines, runs and tickets named. Sample: labels per repo, this computer, created/closed history.</p>
+<p class="band note" style="padding-top:0">Mockup v8 for optivem/claude-skills#670: v7 with less text, and the one-off setup per repo (workflows exist, Actions enabled, labels) split from the ongoing checks. Real: the 11 repos, which have watchers, ticket counts, red pipelines, runs and tickets named. Sample: labels per repo, created/closed history.</p>
 </main>
 
 <script>
@@ -157,10 +157,10 @@ const dot=s=>s==='na'?'<span class="na">–</span>':`<span class="dot d-${s}" ti
 /* setup: per repo. Actions on, pipeline watcher, sonar watcher, labels */
 const S=[['actions','ok','ok','na','bad'],['claude-skills','ok','ok','na','ok'],['courses','na','na','na','ok'],['gh-optivem','ok','ok','na','ok'],['greeter','ok','ok','ok','ok'],['home','ok','ok','na','ok'],['hq','na','na','na','ok'],['hub','ok','bad','na','ok'],['optivem-testing','ok','ok','na','bad'],['shop','ok','ok','na','bad'],['substack','na','na','na','ok']];
 const todo=S.filter(r=>r.slice(1).includes('bad'));
-document.getElementById('setupsum').textContent=`${todo.length} of ${S.length} repos need setup`;
+document.getElementById('setupsum').innerHTML=`${todo.length} of ${S.length} repos need setup <span class="tix">· details ▸</span>`;
+document.getElementById('setupact').innerHTML='<code>/optivem:setup</code>';
 document.getElementById('setupgrid').innerHTML=`<thead><tr><th>Repo</th><th class="c">Actions on</th><th class="c">Pipeline watcher</th><th class="c">Sonar watcher</th><th class="c">Labels</th><th>Fix</th></tr></thead><tbody>${todo.map(r=>`<tr><td>${r[0]}</td>${r.slice(1).map(s=>`<td class="c">${dot(s)}</td>`).join('')}<td class="fixc">${r.slice(1).includes('bad')?`<code>/optivem:setup --repo ${r[0]}</code>`:''}</td></tr>`).join('')}</tbody>`;
 document.getElementById('setupok').textContent=`The other ${S.length-todo.length} repos are set up.`;
-document.getElementById('machine').innerHTML=`<thead><tr><th>Computer</th><th class="c">Plugin up to date</th><th class="c">Setup run</th><th class="c">All clones</th><th>Fix</th></tr></thead><tbody><tr><td>laptop</td><td class="c">${dot('bad')}</td><td class="c">${dot('ok')}</td><td class="c">${dot('ok')}</td><td><code>/reload-plugins</code></td></tr><tr><td>desktop</td><td class="c">${dot('ok')}</td><td class="c">${dot('ok')}</td><td class="c">${dot('ok')}</td><td></td></tr></tbody>`;
 
 const tk=list=>`<div class="scroll"><table class="t"><tbody>${list.map(t=>`<tr><td><a href="${iss(t[0])}">${esc(t[0])}</a></td><td>${esc(t[1])}<span class="sm">${esc(t[3]||'')}</span></td><td class="num">${esc(t[2])}</td></tr>`).join('')}</tbody></table></div>`;
 const checks=[
