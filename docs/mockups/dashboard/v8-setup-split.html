@@ -121,11 +121,11 @@ svg text{font:13px "Red Hat Text",sans-serif;fill:var(--mut);paint-order:stroke;
 
 <section class="band"><div class="wrap">
 <h2>Checks</h2>
-<p class="lede">What is going on now, in order, each with the one command that fixes it. Red: a pipeline or watcher is broken. Yellow: work needs you. Your phone gets a notification when a row turns red.</p>
+<p class="lede">What is going on now, in order, each with the one command that fixes it. Red: a pipeline or watcher is broken. Yellow: work waits on you. Your phone gets a notification when a row turns red.</p>
 <div class="checks" id="checks"></div>
 </div></section>
 
-<section class="band"><div class="wrap"><details><summary style="cursor:pointer;font:700 22px 'Red Hat Display',sans-serif;min-height:44px">Flow</summary>
+<section class="band"><div class="wrap"><details><summary style="cursor:pointer;font:700 22px 'Red Hat Display',sans-serif;min-height:44px">Ticket counts and trends</summary>
 <div style="margin-top:16px">
 <div class="flow" id="flow"></div>
 <div class="key" id="flowkey"></div>
@@ -169,7 +169,9 @@ const checks=[
   tickets:[['shop#274','Use Optivem.Testing 1.1.10 assertions','3 d']],q:'is:open org:optivem label:stuck'},
  {nm:'Waiting on you',s:'amber',one:'1 decision, 1 release',fix:['<code>/optivem:unblock</code>'],
   tickets:[['home#52','Decide: rename optivem/home?','6 d','blocks claude-skills#434 (P0)'],['optivem-testing#7','Release Optivem.Testing 1.1.10','2 d','blocks shop#274']],q:'is:open org:optivem label:decision,human'},
- {nm:'Flow',s:'amber',one:'92 Ready, 0 In progress; 77 not triaged',fix:['<code>/optivem:implement</code>, then <code>/optivem:triage</code>']},
+ {nm:'Ready to build',s:'amber',one:'92 tickets Ready, nobody working on one',fix:['<code>/optivem:implement</code>']},
+ {nm:'Not triaged',s:'amber',one:'77 tickets with no status (courses 42, hub 21, shop 11)',fix:['<code>/optivem:triage</code>']},
+ {nm:'To refine',s:'green',one:'92 Ready is enough for now'},
  {nm:'Deferred',s:'green',one:'none due'}];
 
 const red=checks.filter(c=>c.s==='red'),amb=checks.filter(c=>c.s==='amber'),grn=checks.filter(c=>c.s==='green');
