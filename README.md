@@ -23,6 +23,8 @@ It writes `site/index.html` (git-ignored); open that file in a browser. Name rep
 
 It writes `site/index.html`, the **Optivem Flow** page: ten checks (Setup, Watchers, Trunk, Stale, Blocked, Waiting on you, Ready to build, Not triaged, To refine, Deferred), each with a status circle, a count and the one command that fixes it, then the ticket counts. Next to it, `site/calls.log` lists every GitHub call the build made (about 80 for the 7 repos). Which workflows it reads per repo is the `dashboard.readList` setting in [.claude/optivem.json](.claude/optivem.json).
 
+Each build also saves the data it rendered as `site/data.json`, published next to the page. To try a new look without re-importing, re-render from saved data (no GitHub reads, a few seconds): `bash scripts/build-dashboard.sh --from <data.json | https://workspace.optivem.com/data.json>`.
+
 Cloudflare Pages builds and publishes it every 2 hours (the [dashboard](.github/workflows/dashboard.yml) workflow pings its deploy hook); [dashboard-build-check](.github/workflows/dashboard-build-check.yml) runs the same build on GitHub so a broken build shows up there.
 
 The page itself comes from the plugin's `dashboard.sh`; for what it shows and its own flags, see the **Dashboard** line in the [plugin README](https://github.com/optivem/claude-skills/blob/main/README.md).

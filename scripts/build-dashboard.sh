@@ -4,6 +4,10 @@
 # workflow runs it on GitHub to catch a broken build; it also runs locally:
 #   bash scripts/build-dashboard.sh [<repo>...]     (uses your gh login when GH_TOKEN is unset)
 # <repo>: only these scope.json repos (e.g. greeter, for a quick test); default: all of scope.json.
+#   bash scripts/build-dashboard.sh --from <data.json | URL>     (optivem/home#112)
+# Re-renders site/index.html from saved data (a build's site/data.json, or the published
+# https://workspace.optivem.com/data.json) with no GitHub reads and no App token: to try a new look in seconds.
+# Each build saves the data it rendered as site/data.json, published next to the page.
 #
 # Only what is specific to home lives here: the tracking repo, the plugin settings and the output folder. Which
 # workflows the page reads per repo is home's `dashboard.readList` setting (.claude/optivem.json), read from the
@@ -26,6 +30,12 @@
 set -euo pipefail
 
 die() { echo "build-dashboard: $*" >&2; exit 1; }
+
+from=""
+if [ "${1:-}" = "--from" ]; then
+  [ -n "${2:-}" ] && [ "$#" -eq 2 ] || die "usage: build-dashboard.sh --from <data.json | URL>"
+  from="$2"
+fi
 
 b64url() { openssl base64 -A | tr '+/' '-_' | tr -d '='; }
 
@@ -62,7 +72,7 @@ mint_app_token() {
 
 tracking_repo="optivem/home"
 
-if [ -n "${DASHBOARD_APP_ID:-}" ]; then
+if [ -n "${DASHBOARD_APP_ID:-}" ] && [ -z "$from" ]; then
   app_key="${DASHBOARD_APP_KEY:-${GH_TOKEN:-}}"
   [ -n "$app_key" ] || die "DASHBOARD_APP_ID is set but neither DASHBOARD_APP_KEY nor GH_TOKEN holds the private key"
   GH_TOKEN="$(mint_app_token "$app_key")"
@@ -104,6 +114,21 @@ else
   git -C "$ws/src/home" remote add origin "https://github.com/$tracking_repo"
 fi || die "could not set the origin remote of the home copy to $tracking_repo"
 
+if [ -n "$from" ]; then
+  # Re-render from saved data: no scope, no clone of the repos, no GitHub read (the plugin's dashboard.sh --from).
+  case "$from" in
+    http://*|https://*) curl -fsS --max-time 60 -o "$ws/data.json" "$from" || die "could not download $from" ;;
+    *) [ -f "$from" ] || die "$from is not a file"; cp "$from" "$ws/data.json" ;;
+  esac
+  HOME="$ws/home" bash "$ws/plugin/scripts/dashboard.sh" --from "$ws/data.json" -o "$ws/out/index.html" \
+    || die "dashboard.sh --from failed (is the plugin ref new enough: optivem/claude-skills#732?)"
+  mkdir -p "$out_dir"
+  cp "$ws/out/index.html" "$out_dir/index.html"
+  cp "$ws/data.json" "$out_dir/data.json"
+  echo "build-dashboard: re-rendered site/index.html from $from"
+  exit 0
+fi
+
 scope=()
 for r in "$@"; do scope+=(--repo "$r"); done
 setup="$(bash "$ws/plugin/scripts/dashboard-setup.sh" --into "$ws/ws" -C "$ws/src/home" "${scope[@]}")" \
@@ -119,13 +144,16 @@ printf '{ "homeRepo": "%s" }\n' "$tracking_repo" > "$ws/home/.claude/optivem.jso
 
 # dashboard.sh exits 3 when the page has read errors (one line each on stderr): a published page must be whole.
 rc=0
-HOME="$ws/home" bash "$ws/plugin/scripts/dashboard.sh" -C "$home" "${scope[@]}" -o "$ws/out/index.html" \
+HOME="$ws/home" bash "$ws/plugin/scripts/dashboard.sh" -C "$home" "${scope[@]}" -o "$ws/out/index.html" --json \
   --generated "$(date -u '+%Y-%m-%d %H:%M UTC')" || rc=$?
 [ "$rc" -ne 3 ] || die "the dashboard has read errors (above); nothing was published (check the App's access)"
 [ "$rc" -eq 0 ] || die "dashboard.sh failed (exit $rc)"
 
 rm -rf "$out_dir" && mkdir -p "$out_dir"
 cp "$ws/out/index.html" "$out_dir/index.html"
+# data.json: the data this page was rendered from, published next to it so a restyle can start from it
+# (build-dashboard.sh --from, optivem/home#112).
+cp "$ws/out/index.html.json" "$out_dir/data.json" || die "dashboard.sh wrote no data file next to the page"
 # calls.log: every GitHub call of this build, linked from the page's footer (optivem/claude-skills#676).
 cp "$ws/out/calls.log" "$out_dir/calls.log" || die "dashboard.sh wrote no calls.log next to the page"
-echo "build-dashboard: no read errors; wrote site/index.html and site/calls.log ($(grep -c "$(printf '\t')" "$out_dir/calls.log") calls)"
+echo "build-dashboard: no read errors; wrote site/index.html, site/data.json and site/calls.log ($(grep -c "$(printf '\t')" "$out_dir/calls.log") calls)"
