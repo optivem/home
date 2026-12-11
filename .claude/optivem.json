@@ -3,6 +3,7 @@
   "reviewGate": "none",
   "dashboard": {
     "timezone": "CET",
+    "siteUrl": "https://workspace.optivem.com",
     "readList": {
       "shop": [
         "meta-prerelease-stage",
