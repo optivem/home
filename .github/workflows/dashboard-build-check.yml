@@ -10,10 +10,11 @@ name: dashboard-build-check
 # minutes (home is private).
 #
 # Token (optivem/home#82): a GitHub App's own API limit, not the owner's. The build mints an installation
-# token from the repo variable DASHBOARD_APP_ID and the repo secret DASHBOARD_APP_PRIVATE_KEY (the App has
+# token from the App id (6163840, set in the build-command: a caller's `with:` can't read secrets, and the id
+# is not secret) and the repo secret DASHBOARD_APP_KEY, its private key (optivem/home#97; the App has
 # read-only Contents, Issues, Pull requests, Actions for the scope.json repos and claude-skills; no boards).
 # The shared workflow passes only one secret (BUILD_TOKEN, as GH_TOKEN), so it carries the private key and the
-# build-command sets the App id. Cloudflare gets the same two as build variables, so this check also catches
+# build-command sets the App id. Cloudflare holds DASHBOARD_APP_ID and DASHBOARD_APP_KEY as Secrets, so this check also catches
 # a broken App key.
 
 on:
@@ -38,9 +39,9 @@ jobs:
   build-check:
     uses: optivem/actions/.github/workflows/dashboard-build-check.yml@v1
     with:
-      build-command: DASHBOARD_APP_ID=${{ vars.DASHBOARD_APP_ID }} bash scripts/build-dashboard.sh
-      token-name: 'DASHBOARD_APP_PRIVATE_KEY repo secret and DASHBOARD_APP_ID repo variable (optivem/home#97)'
+      build-command: DASHBOARD_APP_ID=6163840 bash scripts/build-dashboard.sh
+      token-name: 'DASHBOARD_APP_KEY repo secret (optivem/home#97)'
       expect-files: site/index.html
       artifact-path: site/index.html
     secrets:
-      BUILD_TOKEN: ${{ secrets.DASHBOARD_APP_PRIVATE_KEY }}
+      BUILD_TOKEN: ${{ secrets.DASHBOARD_APP_KEY }}

@@ -12,13 +12,13 @@
 # clones the scope.json repos side by side, dashboard.sh reads them and renders the page.
 #
 # Token (optivem/home#82): the build runs on its own API limit, a GitHub App's, not the owner's account.
-# Set DASHBOARD_APP_ID (the App id) and the App's private key (PEM) in DASHBOARD_APP_PRIVATE_KEY, or, when only
+# Set DASHBOARD_APP_ID (the App id) and the App's private key (PEM) in DASHBOARD_APP_KEY, or, when only
 # GH_TOKEN is passed in (the shared dashboard-build-check workflow's BUILD_TOKEN), in GH_TOKEN. The script
 # mints an installation token from them (a JWT, then POST /app/installations/<id>/access_tokens). The App is
 # installed on the org with read-only Contents, Issues, Pull requests and Actions for the scope.json repos
 # (home also holds the implement runs, homeRepo) and claude-skills; no Project boards are read.
-# On GitHub the secret is DASHBOARD_APP_PRIVATE_KEY and the variable DASHBOARD_APP_ID; on Cloudflare the
-# build variables of the same names (the key as a Secret). Without DASHBOARD_APP_ID, GH_TOKEN is used as is.
+# On GitHub and on Cloudflare both are Secrets named DASHBOARD_APP_ID and DASHBOARD_APP_KEY (optivem/home#97); the
+# check workflow sets the App id in its build-command. Without DASHBOARD_APP_ID, GH_TOKEN is used as is.
 # PLUGIN_REF picks the optivem/claude-skills branch or tag of the plugin scripts (default: main).
 #
 # Fails (exit 1, nothing in site/) when a tool, the plugin, a clone or any repo read fails:
@@ -35,12 +35,16 @@ mint_app_token() {
   command -v openssl >/dev/null || die "openssl is needed to sign the App JWT"
   command -v curl >/dev/null || die "curl is needed to mint the App installation token"
   case "$key" in *'\n'*) key="$(printf '%b' "$key")" ;; esac   # a key stored with literal \n
+  if [[ "$key" != *$'\n'* ]]; then   # a key whose line breaks a settings field turned into spaces
+    key="$(printf '%s' "$key" | sed -E 's/(-----BEGIN [A-Z ]+-----) */\1\n/; s/ *(-----END [A-Z ]+-----)/\n\1/' \
+      | awk 'NR==2 { gsub(/ +/, "\n") } 1')"
+  fi
   now="$(date +%s)"
   header="$(printf '{"alg":"RS256","typ":"JWT"}' | b64url)"
   payload="$(printf '{"iat":%s,"exp":%s,"iss":"%s"}' "$((now - 60))" "$((now + 540))" "$DASHBOARD_APP_ID" | b64url)"
   keyfile="$(mktemp)"; (umask 077; printf '%s\n' "$key" > "$keyfile")
   sig="$(printf '%s.%s' "$header" "$payload" | openssl dgst -sha256 -sign "$keyfile" -binary | b64url)" \
-    || { rm -f "$keyfile"; die "could not sign the App JWT (is DASHBOARD_APP_PRIVATE_KEY the App's PEM private key?)"; }
+    || { rm -f "$keyfile"; die "could not sign the App JWT (is DASHBOARD_APP_KEY the App's PEM private key?)"; }
   rm -f "$keyfile"
   jwt="$header.$payload.$sig"
   resp="$(curl -fsS -H "Authorization: Bearer $jwt" -H "Accept: application/vnd.github+json" \
@@ -59,10 +63,10 @@ mint_app_token() {
 tracking_repo="optivem/home"
 
 if [ -n "${DASHBOARD_APP_ID:-}" ]; then
-  app_key="${DASHBOARD_APP_PRIVATE_KEY:-${GH_TOKEN:-}}"
-  [ -n "$app_key" ] || die "DASHBOARD_APP_ID is set but neither DASHBOARD_APP_PRIVATE_KEY nor GH_TOKEN holds the private key"
+  app_key="${DASHBOARD_APP_KEY:-${GH_TOKEN:-}}"
+  [ -n "$app_key" ] || die "DASHBOARD_APP_ID is set but neither DASHBOARD_APP_KEY nor GH_TOKEN holds the private key"
   GH_TOKEN="$(mint_app_token "$app_key")"
-  unset app_key DASHBOARD_APP_PRIVATE_KEY
+  unset app_key DASHBOARD_APP_KEY
   echo "build-dashboard: minted an installation token for App $DASHBOARD_APP_ID"
 fi
 
@@ -71,7 +75,7 @@ if [ -z "${GH_TOKEN:-}" ]; then
   # Names only, never values: shows which variables the build host passed in (e.g. a Cloudflare secret
   # saved under another name, or not passed to builds at all).
   echo "build-dashboard: GH_TOKEN is empty; variables with TOKEN in the name: $(env | cut -d= -f1 | grep -i token | sort | tr '\n' ' ')" >&2
-  GH_TOKEN="$(gh auth token 2>/dev/null)" || die "GH_TOKEN is not set and gh is not logged in (locally: gh auth login; Cloudflare Pages: add DASHBOARD_APP_ID and the secret DASHBOARD_APP_PRIVATE_KEY under Settings > Variables and Secrets, Production, then retry the deployment; GitHub: the DASHBOARD_APP_PRIVATE_KEY secret)"
+  GH_TOKEN="$(gh auth token 2>/dev/null)" || die "GH_TOKEN is not set and gh is not logged in (locally: gh auth login; Cloudflare Pages: add DASHBOARD_APP_ID and the secret DASHBOARD_APP_KEY under Settings > Variables and Secrets, Production, then retry the deployment; GitHub: the DASHBOARD_APP_KEY secret)"
   [ -n "$GH_TOKEN" ] || die "GH_TOKEN is not set and gh auth token printed nothing (run: gh auth login)"
 fi
 export GH_TOKEN
