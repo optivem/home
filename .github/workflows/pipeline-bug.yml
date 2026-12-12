@@ -10,7 +10,7 @@ name: pipeline-bug
 
 on:
   workflow_run:
-    workflows: ["dashboard","dashboard-build-check"] # the names of your pipeline workflows
+    workflows: ["dashboard"] # the names of your pipeline workflows
     types: [completed]
 
 permissions:

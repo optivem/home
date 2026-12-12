@@ -1,18 +1,37 @@
 name: dashboard
 
-# Cloudflare Pages builds and publishes the workspace dashboard (optivem/home#46): it runs
-# scripts/build-dashboard.sh. This workflow only POSTs the Cloudflare deploy hook (the shared
-# optivem/actions dashboard-deploy workflow) so Cloudflare rebuilds with fresh data, as optivem/hub does. The generated HTML never enters git.
+# Builds the workspace dashboard on GitHub (scripts/build-dashboard.sh) and publishes site/ to
+# Cloudflare Pages as a direct upload (wrangler pages deploy), every hour (optivem/home#135).
+# The generated HTML never enters git.
 #
-# Every 2 hours: Cloudflare's free plan allows 500 builds a month (~360 here, plus pushes), and
-# each ping costs about one Actions minute of the org's shared allowance (home is private).
-# A failed Cloudflare build keeps the last good page live; dashboard-build-check.yml makes
-# such a failure visible on GitHub.
+# Why GitHub builds, not Cloudflare: Cloudflare's free plan allows 500 builds a month, so its own
+# builds could not go below every 2 hours (hourly = ~744); a direct upload is not a build.
+# Cost: the build takes about a minute, billed as 1 Actions minute of the org's shared allowance
+# (home is private): 24 runs a day x 31 days = ~744 minutes a month, plus pushes to the build.
+#
+# Off-peak minute: GitHub drops scheduled runs when its scheduler is busy, worst in the first
+# minutes of the hour (the old '7 */2' schedule ran 2 times out of ~30 on Dec 10-12, 2026).
+#
+# This run is also the build check: a failed build exits non-zero before the deploy step, so
+# the run goes red and the last good page stays live. It runs on pushes that change the build.
+#
+# Token (optivem/home#82): the build mints a GitHub App installation token from the App id
+# (6163840, not secret) and the repo secret DASHBOARD_APP_KEY (the App's private key).
+# Cloudflare: repo secrets CLOUDFLARE_API_TOKEN (Account > Cloudflare Pages: Edit) and
+# CLOUDFLARE_ACCOUNT_ID, and the repo variable CF_PAGES_PROJECT (a Direct Upload Pages project
+# serving workspace.optivem.com).
 
 on:
   schedule:
-    - cron: '7 */2 * * *'
+    - cron: '41 * * * *'
   workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - 'scripts/build-dashboard.sh'
+      - 'scope.json'
+      - '.claude/optivem.json'
+      - '.github/workflows/dashboard.yml'
 
 permissions:
   contents: read
@@ -22,9 +41,46 @@ concurrency:
   cancel-in-progress: false
 
 jobs:
-  refresh:
-    uses: optivem/actions/.github/workflows/dashboard-deploy.yml@v1
-    with:
-      hook-name: 'CF_DEPLOY_HOOK secret on optivem/home (Cloudflare: the Pages project''s Settings > Builds > Deploy hooks)'
-    secrets:
-      DEPLOY_HOOK: ${{ secrets.CF_DEPLOY_HOOK }}
+  build-and-publish:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v6
+
+      - name: Fail early if a secret or variable is missing
+        env:
+          APP_KEY: ${{ secrets.DASHBOARD_APP_KEY }}
+          CF_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CF_ACCOUNT: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          CF_PROJECT: ${{ vars.CF_PAGES_PROJECT }}
+        run: |
+          missing=()
+          [ -n "$APP_KEY" ]    || missing+=("secret DASHBOARD_APP_KEY (the GitHub App's private key, optivem/home#97)")
+          [ -n "$CF_TOKEN" ]   || missing+=("secret CLOUDFLARE_API_TOKEN (Cloudflare: My Profile > API Tokens, permission Account > Cloudflare Pages: Edit)")
+          [ -n "$CF_ACCOUNT" ] || missing+=("secret CLOUDFLARE_ACCOUNT_ID (Cloudflare dashboard: Workers & Pages, Account ID)")
+          [ -n "$CF_PROJECT" ] || missing+=("variable CF_PAGES_PROJECT (the Direct Upload Pages project's name)")
+          if [ "${#missing[@]}" -gt 0 ]; then
+            for m in "${missing[@]}"; do echo "::error::Missing on ${GITHUB_REPOSITORY}: $m. Set it in Settings > Secrets and variables > Actions (optivem/home#135)."; done
+            exit 1
+          fi
+
+      - name: Build
+        env:
+          DASHBOARD_APP_ID: '6163840'
+          DASHBOARD_APP_KEY: ${{ secrets.DASHBOARD_APP_KEY }}
+        run: |
+          bash scripts/build-dashboard.sh
+          for f in site/index.html site/data.json; do
+            if [ ! -s "$f" ]; then
+              echo "::error::The build exited 0 but $f is missing or empty."
+              exit 1
+            fi
+            echo "Build output OK: $f ($(wc -c < "$f") bytes)"
+          done
+
+      - name: Publish to Cloudflare Pages
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          CF_PROJECT: ${{ vars.CF_PAGES_PROJECT }}
+        run: npx --yes wrangler@4 pages deploy site --project-name="$CF_PROJECT" --branch=main --commit-dirty=true

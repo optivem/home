@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Build the workspace dashboard into site/index.html (optivem/home#46).
-# Cloudflare Pages runs this as the build command (output directory: site); the dashboard-build-check
-# workflow runs it on GitHub to catch a broken build; it also runs locally:
+# The dashboard workflow runs it on GitHub every hour and publishes site/ to Cloudflare Pages
+# (optivem/home#135); it also runs locally:
 #   bash scripts/build-dashboard.sh [<repo>...]     (uses your gh login when GH_TOKEN is unset)
 # <repo>: only these scope.json repos (e.g. greeter, for a quick test); default: all of scope.json.
 #   bash scripts/build-dashboard.sh --from <data.json | URL>     (optivem/home#112)
@@ -17,16 +17,16 @@
 #
 # Token (optivem/home#82): the build runs on its own API limit, a GitHub App's, not the owner's account.
 # Set DASHBOARD_APP_ID (the App id) and the App's private key (PEM) in DASHBOARD_APP_KEY, or, when only
-# GH_TOKEN is passed in (the shared dashboard-build-check workflow's BUILD_TOKEN), in GH_TOKEN. The script
+# GH_TOKEN is passed in, in GH_TOKEN. The script
 # mints an installation token from them (a JWT, then POST /app/installations/<id>/access_tokens). The App is
 # installed on the org with read-only Contents, Issues, Pull requests and Actions for the scope.json repos
 # (home also holds the implement runs, homeRepo) and claude-skills; no Project boards are read.
-# On GitHub and on Cloudflare both are Secrets named DASHBOARD_APP_ID and DASHBOARD_APP_KEY (optivem/home#97); the
-# check workflow sets the App id in its build-command. Without DASHBOARD_APP_ID, GH_TOKEN is used as is.
+# On GitHub the key is the repo secret DASHBOARD_APP_KEY (optivem/home#97) and the dashboard workflow sets the
+# App id. Without DASHBOARD_APP_ID, GH_TOKEN is used as is.
 # PLUGIN_REF picks the optivem/claude-skills branch or tag of the plugin scripts (default: main).
 #
 # Fails (exit 1, nothing in site/) when a tool, the plugin, a clone or any repo read fails:
-# Cloudflare then keeps the last good page live, so a stale or half page is never published.
+# the workflow then skips the publish and the last good page stays live, so a half page is never published.
 set -euo pipefail
 
 die() { echo "build-dashboard: $*" >&2; exit 1; }

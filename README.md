@@ -25,7 +25,7 @@ It writes `site/index.html`, the **Optivem Flow** page: ten checks (Setup, Watch
 
 Each build also saves the data it rendered as `site/data.json`, published next to the page. To try a new look without re-importing, re-render from saved data (no GitHub reads, a few seconds): `bash scripts/build-dashboard.sh --from <data.json | https://workspace.optivem.com/data.json>`.
 
-Cloudflare Pages builds and publishes it every 2 hours (the [dashboard](.github/workflows/dashboard.yml) workflow pings its deploy hook); [dashboard-build-check](.github/workflows/dashboard-build-check.yml) runs the same build on GitHub so a broken build shows up there.
+The [dashboard](.github/workflows/dashboard.yml) workflow builds it on GitHub every hour (and on pushes that change the build) and publishes `site/` to Cloudflare Pages as a direct upload; a failed build turns the run red and the last good page stays live (optivem/home#135).
 
 The page itself comes from the plugin's `dashboard.sh`; for what it shows and its own flags, see the **Dashboard** line in the [plugin README](https://github.com/optivem/claude-skills/blob/main/README.md).
 

@@ -52,7 +52,6 @@
         "nudge-unanswered-discussions"
       ],
       "home": [
-        "dashboard-build-check",
         "dashboard"
       ],
       "claude-skills": [
