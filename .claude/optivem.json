@@ -3,60 +3,6 @@
   "reviewGate": "none",
   "dashboard": {
     "timezone": "CET",
-    "siteUrl": "https://workspace.optivem.com",
-    "readList": {
-      "shop": [
-        "meta-prerelease-stage",
-        "meta-release-stage",
-        "*commit-stage",
-        "check-line-endings",
-        "compose-drift",
-        "lint-workflows",
-        "codeql",
-        "supply-chain",
-        "drift"
-      ],
-      "greeter": [
-        "meta-prerelease-stage",
-        "meta-release-stage",
-        "*commit-stage",
-        "check-line-endings",
-        "compose-drift",
-        "lint-workflows",
-        "codeql",
-        "supply-chain",
-        "drift",
-        "check-template-manifest"
-      ],
-      "gh-optivem": [
-        "gh-commit-stage",
-        "gh-lint-history",
-        "regenerate-*diagram",
-        "gh-acceptance-stage",
-        "gh-actionlint-canary"
-      ],
-      "actions": [
-        "commit-stage",
-        "test-actions",
-        "lint-gh-usage",
-        "lint-shell-policy",
-        "update-v1"
-      ],
-      "optivem-testing": [
-        "*commit-stage",
-        "acceptance-stage"
-      ],
-      "hub": [
-        "dashboard-build-check",
-        "dashboard",
-        "nudge-unanswered-discussions"
-      ],
-      "home": [
-        "dashboard"
-      ],
-      "claude-skills": [
-        "validate"
-      ]
-    }
+    "siteUrl": "https://workspace.optivem.com"
   }
 }

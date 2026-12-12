@@ -21,7 +21,7 @@ bash scripts/build-dashboard.sh [<repo>...]
 
 It writes `site/index.html` (git-ignored); open that file in a browser. Name repos to build only those, e.g. `greeter` for a quick test. A run over all the `scope.json` repos takes about 10 seconds and 80 GitHub calls (measured 2026-12-10). It uses your `gh` login, so it needs no token of its own. Ticket statuses come from the status labels; the Project boards are ignored.
 
-It writes `site/index.html`, the **Optivem Flow** page: ten checks (Setup, Watchers, Trunk, Stale, Blocked, Waiting on you, Ready to build, Not triaged, To refine, Deferred), each with a status circle, a count and the one command that fixes it, then the ticket counts. Next to it, `site/calls.log` lists every GitHub call the build made (about 80 for the 7 repos). Which workflows it reads per repo is the `dashboard.readList` setting in [.claude/optivem.json](.claude/optivem.json).
+It writes `site/index.html`, the **Optivem Flow** page: ten checks (Setup, Watchers, Trunk, Stale, Blocked, Waiting on you, Ready to build, Not triaged, To refine, Deferred), each with a status circle, a count and the one command that fixes it, then the ticket counts. Next to it, `site/calls.log` lists every GitHub call the build made (about 80 for the 7 repos, plus one per active pipeline). It reads every active pipeline of each repo, with the same reader `/optivem:fix-pipelines` uses, so the page and the skill show the same red pipelines.
 
 Each build also saves the data it rendered as `site/data.json`, published next to the page. To try a new look without re-importing, re-render from saved data (no GitHub reads, a few seconds): `bash scripts/build-dashboard.sh --from <data.json | https://workspace.optivem.com/data.json>`.
 

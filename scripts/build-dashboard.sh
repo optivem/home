@@ -9,9 +9,8 @@
 # https://workspace.optivem.com/data.json) with no GitHub reads and no App token: to try a new look in seconds.
 # Each build saves the data it rendered as site/data.json, published next to the page.
 #
-# Only what is specific to home lives here: the tracking repo, the plugin settings and the output folder. Which
-# workflows the page reads per repo is home's `dashboard.readList` setting (.claude/optivem.json), read from the
-# home copy below: it keeps a build at about 80 GitHub calls.
+# Only what is specific to home lives here: the tracking repo, the plugin settings and the output folder. The page
+# reads every active pipeline of each repo (the plugin's pipeline-runs.sh, the reader /optivem:fix-pipelines uses too).
 # The general steps come from the plugin (optivem/claude-skills): dashboard-setup.sh fetches missing tools and
 # clones the scope.json repos side by side, dashboard.sh reads them and renders the page.
 #
