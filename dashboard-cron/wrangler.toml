@@ -1,0 +1,14 @@
+# Cloudflare Worker that starts the dashboard build every hour (optivem/home#135): see src/index.js.
+# Deployed by the deploy-cron job of .github/workflows/dashboard.yml on pushes that change this folder.
+name = "dashboard-cron"
+main = "src/index.js"
+compatibility_date = "2026-12-01"
+# No HTTP route: the Worker only runs on its Cron Trigger.
+workers_dev = false
+
+[vars]
+DASHBOARD_APP_ID = "6163840"
+
+# Minute 41 of every hour (UTC), the same minute as the workflow's own backup schedule.
+[triggers]
+crons = ["41 * * * *"]

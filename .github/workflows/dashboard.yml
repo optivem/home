@@ -9,8 +9,17 @@ name: dashboard
 # Cost: the build takes about a minute, billed as 1 Actions minute of the org's shared allowance
 # (home is private): 24 runs a day x 31 days = ~744 minutes a month, plus pushes to the build.
 #
-# Off-peak minute: GitHub drops scheduled runs when its scheduler is busy, worst in the first
-# minutes of the hour (the old '7 */2' schedule ran 2 times out of ~30 on Dec 10-12, 2026).
+# Who starts the hourly build: the Cloudflare Worker in dashboard-cron/ (a free-plan Cron
+# Trigger at minute 41) sends workflow_dispatch to this workflow every hour. GitHub's own
+# `schedule` trigger is best-effort and dropped most runs (the old '7 */2' schedule ran 2 times
+# out of ~30 on Dec 10-12, 2026; '41 * * * *' ran 2 times out of ~36 on Dec 12-14), while a
+# dispatch through the API is not dropped. The `schedule` below stays as a backup for a Worker
+# outage; when both fire in one hour, the concurrency group queues the second run (one extra
+# minute). The Worker costs nothing on Cloudflare's free plan (100,000 requests a day).
+#
+# The deploy-cron job deploys that Worker (wrangler deploy) and sets its secret
+# DASHBOARD_APP_KEY on pushes that change dashboard-cron/; the Cloudflare token also needs
+# Account > Workers Scripts: Edit (optivem/home#152).
 #
 # This run is also the build check: a failed build exits non-zero before the deploy step, so
 # the run goes red and the last good page stays live. It runs on pushes that change the build.
@@ -32,6 +41,7 @@ on:
       - 'scope.json'
       - '.claude/optivem.json'
       - '.github/workflows/dashboard.yml'
+      - 'dashboard-cron/**'
 
 permissions:
   contents: read
@@ -84,3 +94,47 @@ jobs:
           CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
           CF_PROJECT: ${{ vars.CF_PAGES_PROJECT }}
         run: npx --yes wrangler@4 pages deploy site --project-name="$CF_PROJECT" --branch=main --commit-dirty=true
+
+  # Deploys the hourly trigger Worker (dashboard-cron/) when a push changes it.
+  deploy-cron:
+    if: github.event_name == 'push'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          fetch-depth: 0
+
+      - name: Did this push change dashboard-cron/?
+        id: changed
+        env:
+          BEFORE: ${{ github.event.before }}
+        run: |
+          if [ -z "$BEFORE" ] || [ "$BEFORE" = "0000000000000000000000000000000000000000" ] || ! git cat-file -e "$BEFORE^{commit}" 2>/dev/null; then
+            echo "No usable previous commit ($BEFORE): deploying."
+            echo "deploy=true" >> "$GITHUB_OUTPUT"
+          elif git diff --quiet "$BEFORE" "$GITHUB_SHA" -- dashboard-cron/; then
+            echo "dashboard-cron/ unchanged in $BEFORE..$GITHUB_SHA: nothing to deploy."
+            echo "deploy=false" >> "$GITHUB_OUTPUT"
+          else
+            echo "deploy=true" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Deploy the Worker and set its secret
+        if: steps.changed.outputs.deploy == 'true'
+        working-directory: dashboard-cron
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          APP_KEY: ${{ secrets.DASHBOARD_APP_KEY }}
+        run: |
+          missing=()
+          [ -n "$CLOUDFLARE_API_TOKEN" ]  || missing+=("secret CLOUDFLARE_API_TOKEN (needs Account > Workers Scripts: Edit)")
+          [ -n "$CLOUDFLARE_ACCOUNT_ID" ] || missing+=("secret CLOUDFLARE_ACCOUNT_ID")
+          [ -n "$APP_KEY" ]               || missing+=("secret DASHBOARD_APP_KEY (the GitHub App's private key)")
+          if [ "${#missing[@]}" -gt 0 ]; then
+            for m in "${missing[@]}"; do echo "::error::Missing on ${GITHUB_REPOSITORY}: $m (optivem/home#135)."; done
+            exit 1
+          fi
+          npx --yes wrangler@4 deploy
+          printf '%s' "$APP_KEY" | npx --yes wrangler@4 secret put DASHBOARD_APP_KEY
