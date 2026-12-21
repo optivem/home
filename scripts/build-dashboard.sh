@@ -124,7 +124,7 @@ if [ -n "$from" ]; then
   esac
   HOME="$ws/home" bash "$ws/plugin/scripts/dashboard.sh" --from "$ws/data.json" -o "$ws/out/index.html" \
     || die "dashboard.sh --from failed (is the plugin ref new enough: optivem/claude-skills#732?)"
-  mkdir -p "$out_dir"
+  rm -rf "$out_dir" && mkdir -p "$out_dir"   # no calls.log of another build stays next to the page
   cp "$ws/out/index.html" "$out_dir/index.html"
   cp "$ws/data.json" "$out_dir/data.json"
   echo "build-dashboard: re-rendered site/index.html from $from"
