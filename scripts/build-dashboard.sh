@@ -46,7 +46,7 @@ mint_app_token() {
   command -v openssl >/dev/null || die "openssl is needed to sign the App JWT"
   command -v curl >/dev/null || die "curl is needed to mint the App installation token"
   case "$key" in *'\n'*) key="$(printf '%b' "$key")" ;; esac   # a key stored with literal \n
-  if [[ "$key" != *$'\n'* ]]; then   # a key whose line breaks a settings field turned into spaces
+  if [[ "$key" != *$'\n'* ]]; then   # a key whose line breaks turned into spaces (e.g. pasted into a one-line variable)
     key="$(printf '%s' "$key" | sed -E 's/(-----BEGIN [A-Z ]+-----) */\1\n/; s/ *(-----END [A-Z ]+-----)/\n\1/' \
       | awk 'NR==2 { gsub(/ +/, "\n") } 1')"
   fi
@@ -82,12 +82,11 @@ if [ -n "${DASHBOARD_APP_ID:-}" ] && [ -z "$from" ]; then
   echo "build-dashboard: minted an installation token for App $DASHBOARD_APP_ID"
 fi
 
-# Locally, your own gh login is the token; elsewhere (Cloudflare, CI) GH_TOKEN must be set.
+# Locally, your own gh login is the token; on GitHub (CI) GH_TOKEN must be set.
 if [ -z "${GH_TOKEN:-}" ]; then
-  # Names only, never values: shows which variables the build host passed in (e.g. a Cloudflare secret
-  # saved under another name, or not passed to builds at all).
+  # Names only, never values: shows which variables the host passed in (e.g. a secret saved under another name).
   echo "build-dashboard: GH_TOKEN is empty; variables with TOKEN in the name: $(env | cut -d= -f1 | grep -i token | sort | tr '\n' ' ')" >&2
-  GH_TOKEN="$(gh auth token 2>/dev/null)" || die "GH_TOKEN is not set and gh is not logged in (locally: gh auth login; Cloudflare Pages: add DASHBOARD_APP_ID and the secret DASHBOARD_APP_KEY under Settings > Variables and Secrets, Production, then retry the deployment; GitHub: the DASHBOARD_APP_KEY secret)"
+  GH_TOKEN="$(gh auth token 2>/dev/null)" || die "GH_TOKEN is not set and gh is not logged in (locally: gh auth login; GitHub: set the DASHBOARD_APP_KEY secret)"
   [ -n "$GH_TOKEN" ] || die "GH_TOKEN is not set and gh auth token printed nothing (run: gh auth login)"
 fi
 export GH_TOKEN
@@ -107,8 +106,8 @@ git -c "http.https://github.com/.extraheader=AUTHORIZATION: basic $auth" \
   || die "could not get the plugin scripts (optivem/claude-skills $plugin_ref)"
 echo "build-dashboard: plugin $(sed -nE 's/^ *"version": *"([^"]*)".*/\1/p' "$ws/plugin/.claude-plugin/plugin.json" | head -1) at $(git -C "$ws/plugin" rev-parse --short HEAD)"
 
-# The plugin names each repo after its origin remote. Cloudflare's checkout has no github.com origin
-# (the repo was named "-" and its issues could not be read), so a copy named home gets it, the same on every host.
+# The plugin names each repo after its origin remote. A local clone may have no github.com origin (a fork, another
+# remote name), so a copy named home gets it, the same on every host.
 cp -R "$repo_root" "$ws/src/home"
 if git -C "$ws/src/home" remote get-url origin >/dev/null 2>&1; then
   git -C "$ws/src/home" remote set-url origin "https://github.com/$tracking_repo"
