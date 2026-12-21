@@ -14,7 +14,7 @@ name: dashboard
 # `schedule` trigger is best-effort and dropped most runs (the old '7 */2' schedule ran 2 times
 # out of ~30 on Dec 10-12, 2026; '41 * * * *' ran 2 times out of ~36 on Dec 12-14), while a
 # dispatch through the API is not dropped. The `schedule` below stays as a backup for a Worker
-# outage; when both fire in one hour, the concurrency group queues the second run (one extra
+# outage; when both fire in one hour, the build job's concurrency group queues the second run (one extra
 # minute). The Worker costs nothing on Cloudflare's free plan (100,000 requests a day).
 #
 # The deploy-cron job deploys that Worker (wrangler deploy) and sets its secret
@@ -46,12 +46,16 @@ on:
 permissions:
   contents: read
 
-concurrency:
-  group: dashboard
-  cancel-in-progress: false
-
+# Concurrency is per job, not per workflow (optivem/home#226): GitHub keeps one pending run per group
+# and cancels an older pending run when a newer one arrives, so a push run that changes dashboard-cron/
+# must not wait in the build's group, where a later dispatch or schedule run would cancel it before
+# deploy-cron ran.
 jobs:
   build-and-publish:
+    # The build-and-publish job never runs twice at once: a second run queues.
+    concurrency:
+      group: dashboard
+      cancel-in-progress: false
     runs-on: ubuntu-latest
     timeout-minutes: 20
     steps:
@@ -98,6 +102,10 @@ jobs:
   # Deploys the hourly trigger Worker (dashboard-cron/) when a push changes it.
   deploy-cron:
     if: github.event_name == 'push'
+    # Its own group: only another push's deploy waits for it, never a dispatch or schedule build run.
+    concurrency:
+      group: dashboard-cron-deploy
+      cancel-in-progress: false
     runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:
