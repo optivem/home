@@ -99,9 +99,24 @@ jobs:
           CF_PROJECT: ${{ vars.CF_PAGES_PROJECT }}
         run: npx --yes wrangler@4 pages deploy site --project-name="$CF_PROJECT" --branch=main --commit-dirty=true
 
+  # Tests the hourly trigger Worker (dashboard-cron/test/, node --test) on every push, optivem/home#227.
+  test-cron:
+    if: github.event_name == 'push'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/setup-node@v6
+        with:
+          node-version: 22
+      - name: Test the Worker
+        working-directory: dashboard-cron
+        run: node --test test/
+
   # Deploys the hourly trigger Worker (dashboard-cron/) when a push changes it.
   deploy-cron:
     if: github.event_name == 'push'
+    needs: test-cron
     # Its own group: only another push's deploy waits for it, never a dispatch or schedule build run.
     concurrency:
       group: dashboard-cron-deploy
