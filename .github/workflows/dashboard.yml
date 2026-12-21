@@ -1,7 +1,8 @@
 name: dashboard
 
 # Builds the workspace dashboard on GitHub (scripts/build-dashboard.sh) and publishes site/ to
-# Cloudflare Pages as a direct upload (wrangler pages deploy), every hour (optivem/home#135).
+# Cloudflare Pages as a direct upload (wrangler pages deploy), every hour (optivem/home#135), through
+# the shared dashboard-publish workflow of optivem/actions (optivem/home#239).
 # The generated HTML never enters git.
 #
 # Why GitHub builds, not Cloudflare: Cloudflare's free plan allows 500 builds a month, so its own
@@ -14,7 +15,7 @@ name: dashboard
 # `schedule` trigger is best-effort and dropped most runs (the old '7 */2' schedule ran 2 times
 # out of ~30 on Dec 10-12, 2026; '41 * * * *' ran 2 times out of ~36 on Dec 12-14), while a
 # dispatch through the API is not dropped. The `schedule` below stays as a backup for a Worker
-# outage; when both fire in one hour, the build job's concurrency group queues the second run (one extra
+# outage; when both fire in one hour, the build's concurrency group queues the second run (one extra
 # minute). The Worker costs nothing on Cloudflare's free plan (100,000 requests a day).
 #
 # The deploy-cron job deploys that Worker (wrangler deploy) and sets its secret
@@ -46,58 +47,33 @@ on:
 permissions:
   contents: read
 
-# Concurrency is per job, not per workflow (optivem/home#226): GitHub keeps one pending run per group
-# and cancels an older pending run when a newer one arrives, so a push run that changes dashboard-cron/
-# must not wait in the build's group, where a later dispatch or schedule run would cancel it before
-# deploy-cron ran.
+# Concurrency (optivem/home#226, #239): a job that calls a reusable workflow cannot have its own
+# concurrency group, so the build's group is the workflow's. The hourly runs (dispatch, schedule)
+# share the group `dashboard` and queue (never two at once). A push run gets a group of its own, so
+# a later dispatch or schedule run can never cancel it while it is pending before deploy-cron ran;
+# deploy-cron keeps its own job-level group below.
+concurrency:
+  group: ${{ github.event_name == 'push' && format('dashboard-push-{0}', github.run_id) || 'dashboard' }}
+  cancel-in-progress: false
+
+# The build and the Cloudflare Pages upload are the shared workflow in optivem/actions (hub and home
+# publish through the same one, optivem/hub#223). Secrets are passed explicitly: an org secret does
+# not reach a private repo on the free plan.
 jobs:
   build-and-publish:
-    # The build-and-publish job never runs twice at once: a second run queues.
-    concurrency:
-      group: dashboard
-      cancel-in-progress: false
-    runs-on: ubuntu-latest
-    timeout-minutes: 20
-    steps:
-      - uses: actions/checkout@v6
-
-      - name: Fail early if a secret or variable is missing
-        env:
-          APP_KEY: ${{ secrets.DASHBOARD_APP_KEY }}
-          CF_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
-          CF_ACCOUNT: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
-          CF_PROJECT: ${{ vars.CF_PAGES_PROJECT }}
-        run: |
-          missing=()
-          [ -n "$APP_KEY" ]    || missing+=("secret DASHBOARD_APP_KEY (the GitHub App's private key, optivem/home#97)")
-          [ -n "$CF_TOKEN" ]   || missing+=("secret CLOUDFLARE_API_TOKEN (Cloudflare: My Profile > API Tokens, permission Account > Cloudflare Pages: Edit)")
-          [ -n "$CF_ACCOUNT" ] || missing+=("secret CLOUDFLARE_ACCOUNT_ID (Cloudflare dashboard: Workers & Pages, Account ID)")
-          [ -n "$CF_PROJECT" ] || missing+=("variable CF_PAGES_PROJECT (the Direct Upload Pages project's name)")
-          if [ "${#missing[@]}" -gt 0 ]; then
-            for m in "${missing[@]}"; do echo "::error::Missing on ${GITHUB_REPOSITORY}: $m. Set it in Settings > Secrets and variables > Actions (optivem/home#135)."; done
-            exit 1
-          fi
-
-      - name: Build
-        env:
-          DASHBOARD_APP_ID: '6163840'
-          DASHBOARD_APP_KEY: ${{ secrets.DASHBOARD_APP_KEY }}
-        run: |
-          bash scripts/build-dashboard.sh
-          for f in site/index.html site/data.json; do
-            if [ ! -s "$f" ]; then
-              echo "::error::The build exited 0 but $f is missing or empty."
-              exit 1
-            fi
-            echo "Build output OK: $f ($(wc -c < "$f") bytes)"
-          done
-
-      - name: Publish to Cloudflare Pages
-        env:
-          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
-          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
-          CF_PROJECT: ${{ vars.CF_PAGES_PROJECT }}
-        run: npx --yes wrangler@4 pages deploy site --project-name="$CF_PROJECT" --branch=main --commit-dirty=true
+    uses: optivem/actions/.github/workflows/dashboard-publish.yml@v1
+    with:
+      build-command: bash scripts/build-dashboard.sh
+      site-dir: site
+      expect-files: |
+        site/index.html
+        site/data.json
+      pages-project: ${{ vars.CF_PAGES_PROJECT }}
+      app-id: '6163840'
+    secrets:
+      DASHBOARD_APP_KEY: ${{ secrets.DASHBOARD_APP_KEY }}
+      CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+      CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
 
   # Tests the hourly trigger Worker (dashboard-cron/test/, node --test) on every push, optivem/home#227.
   test-cron:
