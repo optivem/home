@@ -18,8 +18,10 @@
 # Set DASHBOARD_APP_ID (the App id) and the App's private key (PEM) in DASHBOARD_APP_KEY, or, when only
 # GH_TOKEN is passed in, in GH_TOKEN. The script
 # mints an installation token from them (a JWT, then POST /app/installations/<id>/access_tokens). The App is
-# installed on the org with read-only Contents, Issues, Pull requests and Actions for the scope.json repos
+# installed on the org with Contents, Issues, Pull requests and Actions for the scope.json repos
 # (home also holds the implement runs, homeRepo) and claude-skills; no Project boards are read.
+# The App holds Actions write too, used only by the dashboard-cron Worker to dispatch the workflow; the
+# build asks for read-only permissions (contents, issues, pull_requests, actions, metadata) in its token request.
 # On GitHub the key is the repo secret DASHBOARD_APP_KEY (optivem/home#97) and the dashboard workflow sets the
 # App id. Without DASHBOARD_APP_ID, GH_TOKEN is used as is.
 # PLUGIN_REF picks the optivem/claude-skills branch or tag of the plugin scripts (default: main).
@@ -62,6 +64,7 @@ mint_app_token() {
   id="$(sed -nE 's/^ *"id": *([0-9]+),.*/\1/p' <<<"$resp" | head -1)"
   [ -n "$id" ] || die "the installation lookup returned no id"
   resp="$(curl -fsS -X POST -H "Authorization: Bearer $jwt" -H "Accept: application/vnd.github+json" \
+    -H "Content-Type: application/json" -d '{"permissions":{"contents":"read","issues":"read","pull_requests":"read","actions":"read","metadata":"read"}}' \
     "https://api.github.com/app/installations/$id/access_tokens")" \
     || die "could not create the installation token (installation $id)"
   tok="$(sed -nE 's/.*"token": *"([^"]+)".*/\1/p' <<<"$resp" | head -1)"
