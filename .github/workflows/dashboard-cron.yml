@@ -27,7 +27,7 @@ jobs:
           node-version: 22
       - name: Test the Worker
         working-directory: dashboard-cron
-        run: node --test test/
+        run: node --test 'test/**/*.test.js'
 
   # Deploys the hourly trigger Worker (dashboard-cron/) when a push changes it.
   deploy-cron:
