@@ -1,0 +1,78 @@
+name: dashboard-cron
+
+# Tests and deploys the hourly trigger Worker (dashboard-cron/) on pushes that change it
+# (optivem/home#135, #227). It is its own workflow, apart from dashboard.yml, so the dashboard
+# build can share one concurrency group for every run (optivem/home#226, #239). The Cloudflare
+# token needs Account > Workers Scripts: Edit (optivem/home#152).
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'dashboard-cron/**'
+      - '.github/workflows/dashboard-cron.yml'
+
+permissions:
+  contents: read
+
+jobs:
+  # Tests the hourly trigger Worker (dashboard-cron/test/, node --test) on every run of this workflow, optivem/home#227.
+  test-cron:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/setup-node@v6
+        with:
+          node-version: 22
+      - name: Test the Worker
+        working-directory: dashboard-cron
+        run: node --test test/
+
+  # Deploys the hourly trigger Worker (dashboard-cron/) when a push changes it.
+  deploy-cron:
+    needs: test-cron
+    # Its own group: only another push's deploy waits for it, never a dispatch or schedule build run.
+    concurrency:
+      group: dashboard-cron-deploy
+      cancel-in-progress: false
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          fetch-depth: 0
+
+      - name: Did this push change dashboard-cron/?
+        id: changed
+        env:
+          BEFORE: ${{ github.event.before }}
+        run: |
+          if [ -z "$BEFORE" ] || [ "$BEFORE" = "0000000000000000000000000000000000000000" ] || ! git cat-file -e "$BEFORE^{commit}" 2>/dev/null; then
+            echo "No usable previous commit ($BEFORE): deploying."
+            echo "deploy=true" >> "$GITHUB_OUTPUT"
+          elif git diff --quiet "$BEFORE" "$GITHUB_SHA" -- dashboard-cron/; then
+            echo "dashboard-cron/ unchanged in $BEFORE..$GITHUB_SHA: nothing to deploy."
+            echo "deploy=false" >> "$GITHUB_OUTPUT"
+          else
+            echo "deploy=true" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Deploy the Worker and set its secret
+        if: steps.changed.outputs.deploy == 'true'
+        working-directory: dashboard-cron
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          APP_KEY: ${{ secrets.DASHBOARD_APP_KEY }}
+        run: |
+          missing=()
+          [ -n "$CLOUDFLARE_API_TOKEN" ]  || missing+=("secret CLOUDFLARE_API_TOKEN (needs Account > Workers Scripts: Edit)")
+          [ -n "$CLOUDFLARE_ACCOUNT_ID" ] || missing+=("secret CLOUDFLARE_ACCOUNT_ID")
+          [ -n "$APP_KEY" ]               || missing+=("secret DASHBOARD_APP_KEY (the GitHub App's private key)")
+          if [ "${#missing[@]}" -gt 0 ]; then
+            for m in "${missing[@]}"; do echo "::error::Missing on ${GITHUB_REPOSITORY}: $m (optivem/home#135)."; done
+            exit 1
+          fi
+          npx --yes wrangler@4 deploy
+          printf '%s' "$APP_KEY" | npx --yes wrangler@4 secret put DASHBOARD_APP_KEY
