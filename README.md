@@ -37,6 +37,17 @@ The [dashboard](.github/workflows/dashboard.yml) workflow builds it on GitHub ev
 
 The page itself comes from the plugin's `dashboard.sh`; for what it shows and its own flags, see the **Dashboard** line in the [plugin README](https://github.com/optivem/claude-skills/blob/main/README.md).
 
+## New Cloudflare Pages project (direct upload)
+
+For a repo whose workflow publishes a site to Cloudflare Pages as a direct upload (as hub's dashboard does):
+
+1. **API token:** go to https://dash.cloudflare.com/profile/api-tokens and choose **Create Token**. Name it `<REPO>_DASHBOARD_DEPLOY_TOKEN`, add one policy on the account (the only one, named Valentina Jemuovic) with **Cloudflare Pages: Edit** and **Workers Scripts: Edit**, set no expiry and no IP filter. Copy the token: Cloudflare shows it once. Use one token per repo, so that revoking it breaks only that repo.
+2. **Account ID:** the 32 hex characters in the dashboard URL, `dash.cloudflare.com/<account-id>/home`.
+3. **Secrets:** in a normal terminal (not with `!`, which can't prompt), run `gh secret set CLOUDFLARE_API_TOKEN -R optivem/<repo>` and `gh secret set CLOUDFLARE_ACCOUNT_ID -R optivem/<repo>`, pasting each value when asked.
+4. **Project:** go to https://dash.cloudflare.com/?to=/:account/workers-and-pages/create/pages, choose **Upload assets**, name the project, then upload the [cloudflare/pages-placeholder](cloudflare/pages-placeholder) folder from this repo and click **Deploy site**. The first real deploy replaces the placeholder.
+5. **Variable:** set the project name with `gh variable set CF_PAGES_PROJECT -R optivem/<repo> --body <project-name>`.
+6. **Domain:** move a custom domain to the new project only after its first direct upload is green. Otherwise the site is empty in between.
+
 ## Pipelines
 
 Live GitHub Actions status of every tracked repo. **Automated** workflows run on their own (push, pull request, schedule or another workflow finishing); **manual** ones only run when started by hand. Reusable workflows that only run when another workflow calls them have no status of their own and are left out.
