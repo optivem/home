@@ -11,6 +11,14 @@ It holds:
 
 For how to split Claude Code sessions (an implement session left running, a planning session for everything that needs you), see the plugin's [Recommended way of working](https://github.com/optivem/claude-skills/blob/main/README.md#recommended-way-of-working).
 
+## Update gh-optivem
+
+```bash
+bash scripts/update-gh-optivem.sh
+```
+
+It installs, upgrades or, when the installed copy is damaged, reinstalls [gh-optivem](https://github.com/optivem/gh-optivem). It stops without changing anything while `gh optivem` is running in another terminal or Claude session.
+
 ## Dashboard
 
 To see the workspace dashboard, build it locally. From this repo's clone run:
