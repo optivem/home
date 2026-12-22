@@ -104,10 +104,11 @@ trap 'rm -rf "$ws"' EXIT
 mkdir -p "$ws/src" "$ws/out" "$ws/home/.claude"
 
 # gh-optivem in a throwaway data folder (gh keeps its extensions there), never the one installed on this computer.
+# LOCALAPPDATA too: on Windows, gh installs into XDG_DATA_HOME but also deletes the copy it finds under LOCALAPPDATA.
 install_gh_optivem() {
   local pin=()
   [ -z "${GH_OPTIVEM_VERSION:-}" ] || pin=(--pin "$GH_OPTIVEM_VERSION")
-  export XDG_DATA_HOME="$ws/data"
+  export XDG_DATA_HOME="$ws/data" LOCALAPPDATA="$ws/data"
   mkdir -p "$XDG_DATA_HOME"
   gh extension install optivem/gh-optivem ${pin[@]+"${pin[@]}"} >&2 \
     || die "could not install gh-optivem ${GH_OPTIVEM_VERSION:-(latest release)}"
