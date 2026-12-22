@@ -6,8 +6,10 @@
 # <repo>: only these scope.json repos (e.g. greeter, for a quick test); default: all of scope.json.
 #   bash scripts/build-dashboard.sh --from <data.json | URL>     (optivem/home#112)
 # Re-renders site/index.html from saved data (a build's site/data.json, or the published
-# https://workspace.optivem.com/data.json) with no GitHub reads and no App token: to try a new look in seconds.
-# Each build saves the data it rendered as site/data.json, published next to the page.
+# https://workspace.optivem.com/data.json) with no repo reads, no plugin clone and no App token: to try a new look in
+# seconds. It still needs GitHub to install gh-optivem (below), so it needs GH_TOKEN or a gh login.
+# Each build saves the data it rendered as site/data.json, published next to the page, as are calls.log and checks.json
+# (each check's state: the next build reads it to notify pipelines that have just turned red).
 #
 # Only what is specific to home lives here: the tracking repo, the plugin settings and the output folder. The page
 # reads every active pipeline of each repo. `gh optivem dashboard` (optivem/gh-optivem) reads the repos and renders the
@@ -107,7 +109,7 @@ install_gh_optivem() {
   [ -z "${GH_OPTIVEM_VERSION:-}" ] || pin=(--pin "$GH_OPTIVEM_VERSION")
   export XDG_DATA_HOME="$ws/data"
   mkdir -p "$XDG_DATA_HOME"
-  gh extension install optivem/gh-optivem "${pin[@]}" >&2 \
+  gh extension install optivem/gh-optivem ${pin[@]+"${pin[@]}"} >&2 \
     || die "could not install gh-optivem ${GH_OPTIVEM_VERSION:-(latest release)}"
   gh optivem dashboard --help >/dev/null \
     || die "the installed gh-optivem has no dashboard command (it needs v1.15.2 or newer)"
@@ -117,6 +119,22 @@ install_gh_optivem() {
 # Runs `gh optivem dashboard` with the throwaway home folder, so it never reads this computer's ~/.claude settings
 # (USERPROFILE is the home folder on Windows).
 dashboard() { HOME="$ws/home" USERPROFILE="$ws/home" gh optivem dashboard "$@"; }
+
+if [ -n "$from" ]; then
+  # Re-render from saved data: no scope, no plugin or repo clone, no repo read (gh optivem dashboard --from).
+  case "$from" in
+    http://*|https://*) curl -fsS --max-time 60 -o "$ws/data.json" "$from" || die "could not download $from" ;;
+    *) [ -f "$from" ] || die "$from is not a file"; cp "$from" "$ws/data.json" ;;
+  esac
+  command -v gh >/dev/null || die "gh is needed to render the page (https://cli.github.com)"
+  install_gh_optivem
+  dashboard --from "$ws/data.json" -o "$ws/out/index.html" || die "gh optivem dashboard --from failed"
+  rm -rf "$out_dir" && mkdir -p "$out_dir"   # no calls.log of another build stays next to the page
+  cp "$ws/out/index.html" "$out_dir/index.html"
+  cp "$ws/data.json" "$out_dir/data.json"
+  echo "build-dashboard: re-rendered site/index.html from $from"
+  exit 0
+fi
 
 # The plugin scripts, with git only (gh may not be installed yet: dashboard-setup.sh fetches it).
 auth="$(printf 'x-access-token:%s' "$GH_TOKEN" | base64 | tr -d '\n')"
@@ -134,25 +152,9 @@ else
   git -C "$ws/src/home" remote add origin "https://github.com/$tracking_repo"
 fi || die "could not set the origin remote of the home copy to $tracking_repo"
 
-if [ -n "$from" ]; then
-  # Re-render from saved data: no scope, no clone of the repos, no GitHub read (gh optivem dashboard --from).
-  case "$from" in
-    http://*|https://*) curl -fsS --max-time 60 -o "$ws/data.json" "$from" || die "could not download $from" ;;
-    *) [ -f "$from" ] || die "$from is not a file"; cp "$from" "$ws/data.json" ;;
-  esac
-  command -v gh >/dev/null || die "gh is needed to render the page (https://cli.github.com)"
-  install_gh_optivem
-  dashboard --from "$ws/data.json" -o "$ws/out/index.html" || die "gh optivem dashboard --from failed"
-  rm -rf "$out_dir" && mkdir -p "$out_dir"   # no calls.log of another build stays next to the page
-  cp "$ws/out/index.html" "$out_dir/index.html"
-  cp "$ws/data.json" "$out_dir/data.json"
-  echo "build-dashboard: re-rendered site/index.html from $from"
-  exit 0
-fi
-
 scope=()
 for r in "$@"; do scope+=(--repo "$r"); done
-setup="$(bash "$ws/plugin/scripts/dashboard-setup.sh" --into "$ws/ws" -C "$ws/src/home" "${scope[@]}")" \
+setup="$(bash "$ws/plugin/scripts/dashboard-setup.sh" --into "$ws/ws" -C "$ws/src/home" ${scope[@]+"${scope[@]}"})" \
   || die "dashboard-setup.sh failed"
 bin="$(sed -n 's/^bin //p' <<<"$setup")"
 home="$(sed -n 's/^home //p' <<<"$setup")"
@@ -167,7 +169,7 @@ printf '{ "homeRepo": "%s" }\n' "$tracking_repo" > "$ws/home/.claude/optivem.jso
 # The command exits 3 when the page has read errors (one line each on stderr): a published page must be whole.
 rc=0
 cd "$home"   # its scope.json and settings are the ones the command reads
-dashboard "${scope[@]}" -o "$ws/out/index.html" --json \
+dashboard ${scope[@]+"${scope[@]}"} -o "$ws/out/index.html" --json \
   --generated "$(date -u '+%Y-%m-%d %H:%M UTC')" || rc=$?
 [ "$rc" -ne 3 ] || die "the dashboard has read errors (above); nothing was published (check the App's access)"
 [ "$rc" -eq 0 ] || die "gh optivem dashboard failed (exit $rc)"
@@ -179,4 +181,6 @@ cp "$ws/out/index.html" "$out_dir/index.html"
 cp "$ws/out/index.html.json" "$out_dir/data.json" || die "gh optivem dashboard wrote no data file next to the page"
 # calls.log: every GitHub call of this build, linked from the page's footer (optivem/claude-skills#676).
 cp "$ws/out/calls.log" "$out_dir/calls.log" || die "gh optivem dashboard wrote no calls.log next to the page"
-echo "build-dashboard: no read errors; wrote site/index.html, site/data.json and site/calls.log ($(grep -c "$(printf '\t')" "$out_dir/calls.log") calls)"
+# checks.json: the next build reads the published copy to see which checks have just turned red.
+cp "$ws/out/checks.json" "$out_dir/checks.json" || die "gh optivem dashboard wrote no checks.json next to the page"
+echo "build-dashboard: no read errors; wrote site/index.html, site/data.json, site/checks.json and site/calls.log ($(grep -c "$(printf '\t')" "$out_dir/calls.log") calls)"
