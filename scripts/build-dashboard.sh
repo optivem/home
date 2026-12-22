@@ -10,9 +10,9 @@
 # Each build saves the data it rendered as site/data.json, published next to the page.
 #
 # Only what is specific to home lives here: the tracking repo, the plugin settings and the output folder. The page
-# reads every active pipeline of each repo (the plugin's pipeline-runs.sh, the reader /optivem:fix-pipelines uses too).
-# The general steps come from the plugin (optivem/claude-skills): dashboard-setup.sh fetches missing tools and
-# clones the scope.json repos side by side, dashboard.sh reads them and renders the page.
+# reads every active pipeline of each repo. `gh optivem dashboard` (optivem/gh-optivem) reads the repos and renders the
+# page (optivem/home#276); the plugin's dashboard-setup.sh (optivem/claude-skills) first fetches missing tools and
+# clones the scope.json repos side by side.
 #
 # Token (optivem/home#82): the build runs on its own API limit, a GitHub App's, not the owner's account.
 # Set DASHBOARD_APP_ID (the App id) and the App's private key (PEM) in DASHBOARD_APP_KEY, or, when only
@@ -25,6 +25,8 @@
 # On GitHub the key is the repo secret DASHBOARD_APP_KEY (optivem/home#97) and the dashboard workflow sets the
 # App id. Without DASHBOARD_APP_ID, GH_TOKEN is used as is.
 # PLUGIN_REF picks the optivem/claude-skills branch or tag of the plugin scripts (default: main).
+# GH_OPTIVEM_VERSION picks the gh-optivem release (e.g. v1.15.2; default: the latest). Every build installs it into a
+# throwaway folder, so a local run uses the same version as the hosted one and never touches your installed gh-optivem.
 #
 # Fails (exit 1, nothing in site/) when a tool, the plugin, a clone or any repo read fails:
 # the workflow then skips the publish and the last good page stays live, so a half page is never published.
@@ -99,6 +101,23 @@ ws="$(mktemp -d)"
 trap 'rm -rf "$ws"' EXIT
 mkdir -p "$ws/src" "$ws/out" "$ws/home/.claude"
 
+# gh-optivem in a throwaway data folder (gh keeps its extensions there), never the one installed on this computer.
+install_gh_optivem() {
+  local pin=()
+  [ -z "${GH_OPTIVEM_VERSION:-}" ] || pin=(--pin "$GH_OPTIVEM_VERSION")
+  export XDG_DATA_HOME="$ws/data"
+  mkdir -p "$XDG_DATA_HOME"
+  gh extension install optivem/gh-optivem "${pin[@]}" >&2 \
+    || die "could not install gh-optivem ${GH_OPTIVEM_VERSION:-(latest release)}"
+  gh optivem dashboard --help >/dev/null \
+    || die "the installed gh-optivem has no dashboard command (it needs v1.15.2 or newer)"
+  echo "build-dashboard: $(gh optivem --version | head -1)"
+}
+
+# Runs `gh optivem dashboard` with the throwaway home folder, so it never reads this computer's ~/.claude settings
+# (USERPROFILE is the home folder on Windows).
+dashboard() { HOME="$ws/home" USERPROFILE="$ws/home" gh optivem dashboard "$@"; }
+
 # The plugin scripts, with git only (gh may not be installed yet: dashboard-setup.sh fetches it).
 auth="$(printf 'x-access-token:%s' "$GH_TOKEN" | base64 | tr -d '\n')"
 git -c "http.https://github.com/.extraheader=AUTHORIZATION: basic $auth" \
@@ -116,13 +135,14 @@ else
 fi || die "could not set the origin remote of the home copy to $tracking_repo"
 
 if [ -n "$from" ]; then
-  # Re-render from saved data: no scope, no clone of the repos, no GitHub read (the plugin's dashboard.sh --from).
+  # Re-render from saved data: no scope, no clone of the repos, no GitHub read (gh optivem dashboard --from).
   case "$from" in
     http://*|https://*) curl -fsS --max-time 60 -o "$ws/data.json" "$from" || die "could not download $from" ;;
     *) [ -f "$from" ] || die "$from is not a file"; cp "$from" "$ws/data.json" ;;
   esac
-  HOME="$ws/home" bash "$ws/plugin/scripts/dashboard.sh" --from "$ws/data.json" -o "$ws/out/index.html" \
-    || die "dashboard.sh --from failed (is the plugin ref new enough: optivem/claude-skills#732?)"
+  command -v gh >/dev/null || die "gh is needed to render the page (https://cli.github.com)"
+  install_gh_optivem
+  dashboard --from "$ws/data.json" -o "$ws/out/index.html" || die "gh optivem dashboard --from failed"
   rm -rf "$out_dir" && mkdir -p "$out_dir"   # no calls.log of another build stays next to the page
   cp "$ws/out/index.html" "$out_dir/index.html"
   cp "$ws/data.json" "$out_dir/data.json"
@@ -138,23 +158,25 @@ bin="$(sed -n 's/^bin //p' <<<"$setup")"
 home="$(sed -n 's/^home //p' <<<"$setup")"
 [ -n "$bin" ] && [ -n "$home" ] || die "dashboard-setup.sh printed no workspace"
 export PATH="$bin:$PATH"
+install_gh_optivem
 
 # The user-level plugin settings, in a throwaway HOME so a local run never touches ~/.claude:
-# the tracking repo of implement runs. actionsStatusCommand stays unset, so the plugin's actions.sh reads the pipelines.
+# the tracking repo of implement runs.
 printf '{ "homeRepo": "%s" }\n' "$tracking_repo" > "$ws/home/.claude/optivem.json"
 
-# dashboard.sh exits 3 when the page has read errors (one line each on stderr): a published page must be whole.
+# The command exits 3 when the page has read errors (one line each on stderr): a published page must be whole.
 rc=0
-HOME="$ws/home" bash "$ws/plugin/scripts/dashboard.sh" -C "$home" "${scope[@]}" -o "$ws/out/index.html" --json \
+cd "$home"   # its scope.json and settings are the ones the command reads
+dashboard "${scope[@]}" -o "$ws/out/index.html" --json \
   --generated "$(date -u '+%Y-%m-%d %H:%M UTC')" || rc=$?
 [ "$rc" -ne 3 ] || die "the dashboard has read errors (above); nothing was published (check the App's access)"
-[ "$rc" -eq 0 ] || die "dashboard.sh failed (exit $rc)"
+[ "$rc" -eq 0 ] || die "gh optivem dashboard failed (exit $rc)"
 
 rm -rf "$out_dir" && mkdir -p "$out_dir"
 cp "$ws/out/index.html" "$out_dir/index.html"
 # data.json: the data this page was rendered from, published next to it so a restyle can start from it
 # (build-dashboard.sh --from, optivem/home#112).
-cp "$ws/out/index.html.json" "$out_dir/data.json" || die "dashboard.sh wrote no data file next to the page"
+cp "$ws/out/index.html.json" "$out_dir/data.json" || die "gh optivem dashboard wrote no data file next to the page"
 # calls.log: every GitHub call of this build, linked from the page's footer (optivem/claude-skills#676).
-cp "$ws/out/calls.log" "$out_dir/calls.log" || die "dashboard.sh wrote no calls.log next to the page"
+cp "$ws/out/calls.log" "$out_dir/calls.log" || die "gh optivem dashboard wrote no calls.log next to the page"
 echo "build-dashboard: no read errors; wrote site/index.html, site/data.json and site/calls.log ($(grep -c "$(printf '\t')" "$out_dir/calls.log") calls)"
