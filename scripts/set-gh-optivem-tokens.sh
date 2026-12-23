@@ -10,11 +10,12 @@
 #
 # First it checks each token with GitHub: valid (and until when), expiring
 # within $WARN_DAYS days, expired or revoked, missing a scope, or not set.
-# Then, for each one that needs it: a token that is set but no longer good is
-# regenerated (link to your token list; same name and scopes, new value); one
-# that is not set is reported as not found, with a link to GitHub's "new token"
-# form, scopes ticked. It asks for the new value (hidden, not kept in the shell
-# history). A new token is checked with GitHub
+# Then, for each one that needs it: when GitHub rejects the stored value, it
+# asks for the current one first (the token may be fine and only this computer's
+# copy old), and to regenerate only without it; an expiring one is regenerated;
+# one that is not set is reported as not found, with a link to GitHub's "new
+# token" form, scopes ticked. The value you paste is hidden and not kept in the
+# shell history. A new token is checked with GitHub
 # before it is saved: a rejected one is never stored. It is saved as a user
 # environment variable (Windows: setx; macOS/Linux: an export line in
 # ~/.bashrc). At the end it runs `gh optivem environment verify`.
@@ -37,7 +38,7 @@ for arg in "$@"; do
   case "$arg" in
     --check) check_only=1 ;;
     --all) ask_all=1 ;;
-    -h | --help) sed -n '2,28p' "$0" | sed 's/^# \{0,1\}//'; exit 0 ;;
+    -h | --help) sed -n '2,29p' "$0" | sed 's/^# \{0,1\}//'; exit 0 ;;
     -*) echo "❌ unknown option $arg (valid: --check, --all, --help)" >&2; exit 2 ;;
     *) names+=("$arg") ;;
   esac
@@ -68,9 +69,15 @@ esac
 # registry, which is newer than this shell's copy after a setx; else this
 # shell's environment.
 current() {
-  local v=""
+  local v="" out
   if [ "$windows" = 1 ]; then
-    v=$(reg query 'HKCU\Environment' /v "$1" 2> /dev/null | tr -d '\r' | sed -n "s/^ *$1 *REG_[A-Z_]* *//p") || true
+    # MSYS2_ARG_CONV_EXCL: else Git Bash rewrites /v into a path and reg fails.
+    if out=$(MSYS2_ARG_CONV_EXCL='*' reg query 'HKCU\Environment' 2>&1); then
+      v=$(printf '%s\n' "$out" | tr -d '\r' | sed -n "s/^ *$1  *REG_[A-Z_]*  *//p")
+    else
+      echo "❌ could not read the user environment variables from the registry (reg query HKCU\\Environment): $out" >&2
+      exit 1
+    fi
   fi
   [ -z "$v" ] && v=${!1:-}
   printf '%s' "$v"
@@ -121,7 +128,7 @@ status() {
   fi
   probe "$value"
   if [ "$code" = 401 ]; then
-    echo "  ❌ $name: the value stored on this computer is rejected (GitHub says 401): expired, revoked, or regenerated since"
+    echo "  ❌ $name: the value stored on this computer is not valid (GitHub says 401); the token itself may still be"
     return 1
   fi
   if [ "$code" != 200 ]; then
@@ -146,7 +153,8 @@ status() {
   return 0
 }
 
-# how_to_renew NAME: regenerate the token when one is stored, else make a new one.
+# how_to_renew NAME: what to do about the token, by its state: rejected, not
+# good enough (expiring, missing a scope), or not found.
 how_to_renew() {
   local value miss=""
   value=$(current "$1")
@@ -157,11 +165,14 @@ how_to_renew() {
   fi
   probe "$value"
   [ "$code" = 200 ] && miss=$(missing_scopes "$1")
-  echo "$1 exists: regenerate it (keeps its name and scopes):"
-  echo "  $TOKENS_URL -> click $1 -> Regenerate token"
-  [ -n "$miss" ] && echo "  First tick the missing scope(s) there and click Update token: $miss"
   if [ "$code" = 401 ]; then
-    echo "  Listed there as still valid? Then this computer has an old value: paste the current one if you have it."
+    echo "$1: this computer has an old value. The token itself may still be valid:"
+    echo "  1. Have its current value (another computer, password manager)? Paste that. No need to regenerate."
+    echo "  2. Don't have it, or $TOKENS_URL shows it as expired? Click $1 there -> Regenerate token."
+  else
+    echo "$1 exists: regenerate it (keeps its name and scopes):"
+    echo "  $TOKENS_URL -> click $1 -> Regenerate token"
+    [ -n "$miss" ] && echo "  First tick the missing scope(s) there and click Update token: $miss"
   fi
   echo "  ⚠️  Regenerating stops the old value everywhere: update your other computers and any GitHub Actions secrets that use it."
 }
@@ -184,7 +195,12 @@ echo "Checking the gh optivem tokens with GitHub:"
 todo=()
 for name in "${names[@]}"; do
   scopes_of "$name" > /dev/null
-  if ! status "$name" "$(current "$name")" || [ "$ask_all" = 1 ]; then
+  value=$(current "$name")
+  if [ -n "$value" ] && [ "$value" != "${!name:-}" ]; then
+    echo "  ℹ️  $name: this terminal has an older copy than the saved value; checking the saved one. Restart VS Code and your terminals."
+    export "$name=$value" # so the verify at the end uses it too
+  fi
+  if ! status "$name" "$value" || [ "$ask_all" = 1 ]; then
     todo+=("$name")
   fi
 done
