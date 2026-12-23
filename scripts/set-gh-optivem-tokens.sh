@@ -10,9 +10,10 @@
 #
 # First it checks each token with GitHub: valid (and until when), expiring
 # within $WARN_DAYS days, expired or revoked, missing a scope, or not set.
-# Then, for each one that needs it, it prints a link that opens GitHub's
-# "new token" form with the right scopes ticked, and asks for the new token
-# (hidden, not kept in the shell history). A new token is checked with GitHub
+# Then, for each one that needs it, it links to your token list, to regenerate
+# the existing token (same name and scopes, new value), and to GitHub's "new
+# token" form with the right scopes ticked, for when there is none. It asks for
+# the new value (hidden, not kept in the shell history). A new token is checked with GitHub
 # before it is saved: a rejected one is never stored. It is saved as a user
 # environment variable (Windows: setx; macOS/Linux: an export line in
 # ~/.bashrc). At the end it runs `gh optivem environment verify`.
@@ -27,6 +28,7 @@
 set -euo pipefail
 
 WARN_DAYS=${WARN_DAYS:-14}
+TOKENS_URL="https://github.com/settings/tokens"
 check_only=0
 ask_all=0
 names=()
@@ -118,7 +120,7 @@ status() {
   fi
   probe "$value"
   if [ "$code" = 401 ]; then
-    echo "  ❌ $name: expired or revoked (GitHub says 401)"
+    echo "  ❌ $name: the value stored on this computer is rejected (GitHub says 401): expired, revoked, or regenerated since"
     return 1
   fi
   if [ "$code" != 200 ]; then
@@ -174,7 +176,7 @@ fi
 
 if [ "$check_only" = 1 ]; then
   echo
-  echo "To renew: run ./scripts/set-gh-optivem-tokens.sh (without --check), or make them here:"
+  echo "To renew: run ./scripts/set-gh-optivem-tokens.sh (without --check), or regenerate them at $TOKENS_URL; if one is not in that list, make it here:"
   for name in "${todo[@]}"; do echo "  $name: $(new_token_link "$name")"; done
   exit 1
 fi
@@ -182,9 +184,13 @@ fi
 changed=()
 for name in "${todo[@]}"; do
   echo
-  echo "$name: make a new token (classic) here, the scopes are ticked for you:"
+  echo "$name: regenerate the existing token (recommended: keeps its name and scopes):"
+  echo "  $TOKENS_URL -> click $name -> Regenerate token"
+  echo "  ⚠️  Regenerating stops the old value everywhere: update your other computers and any GitHub Actions secrets that use it."
+  echo "  If the list shows it as still valid, its current value is probably stored elsewhere: paste that one instead."
+  echo "No $name in the list? Make a new one, the scopes are ticked for you:"
   echo "  $(new_token_link "$name")"
-  read -r -s -p "Paste the new $name, or press Enter to skip it: " value
+  read -r -s -p "Paste the $name value, or press Enter to skip it: " value
   echo
   value=$(printf '%s' "$value" | tr -d '[:space:]')
   if [ -z "$value" ]; then
