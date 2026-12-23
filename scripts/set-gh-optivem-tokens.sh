@@ -119,7 +119,8 @@ days_left() {
   echo $(((then - now) / 86400))
 }
 
-# status NAME VALUE: prints one line and returns 0 when the token is fine.
+# status NAME VALUE: prints one line and returns 0 when the token is fine, 3 when
+# it is valid but expires soon (a warning only), 1 when it can't be used.
 status() {
   local name=$1 value=$2 miss left
   if [ -z "$value" ]; then
@@ -147,7 +148,7 @@ status() {
   left=$(days_left "$expires")
   if [ -n "$left" ] && [ "$left" -lt "$WARN_DAYS" ]; then
     echo "  ⚠️  $name: valid, but expires in $left day(s) ($expires)"
-    return 1
+    return 3
   fi
   echo "  ✅ $name: valid until $expires${left:+ ($left days)}"
   return 0
@@ -233,7 +234,9 @@ for name in "${todo[@]}"; do
     ghp_* | github_pat_*) ;;
     *) echo "❌ $name does not look like a GitHub token (it should start with ghp_ or github_pat_); it was not saved." >&2; exit 1 ;;
   esac
-  if ! status "$name" "$value"; then
+  rc=0
+  status "$name" "$value" || rc=$?
+  if [ "$rc" != 0 ] && [ "$rc" != 3 ]; then # 3: expires soon, still valid, so saved
     echo "❌ the new $name is not good enough (see above); it was not saved. Make another and run this again." >&2
     exit 1
   fi
