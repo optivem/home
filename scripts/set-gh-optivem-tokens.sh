@@ -10,10 +10,11 @@
 #
 # First it checks each token with GitHub: valid (and until when), expiring
 # within $WARN_DAYS days, expired or revoked, missing a scope, or not set.
-# Then, for each one that needs it, it links to your token list, to regenerate
-# the existing token (same name and scopes, new value), and to GitHub's "new
-# token" form with the right scopes ticked, for when there is none. It asks for
-# the new value (hidden, not kept in the shell history). A new token is checked with GitHub
+# Then, for each one that needs it: a token that is set but no longer good is
+# regenerated (link to your token list; same name and scopes, new value); one
+# that is not set is reported as not found, with a link to GitHub's "new token"
+# form, scopes ticked. It asks for the new value (hidden, not kept in the shell
+# history). A new token is checked with GitHub
 # before it is saved: a rejected one is never stored. It is saved as a user
 # environment variable (Windows: setx; macOS/Linux: an export line in
 # ~/.bashrc). At the end it runs `gh optivem environment verify`.
@@ -36,7 +37,7 @@ for arg in "$@"; do
   case "$arg" in
     --check) check_only=1 ;;
     --all) ask_all=1 ;;
-    -h | --help) sed -n '2,27p' "$0" | sed 's/^# \{0,1\}//'; exit 0 ;;
+    -h | --help) sed -n '2,28p' "$0" | sed 's/^# \{0,1\}//'; exit 0 ;;
     -*) echo "❌ unknown option $arg (valid: --check, --all, --help)" >&2; exit 2 ;;
     *) names+=("$arg") ;;
   esac
@@ -115,7 +116,7 @@ days_left() {
 status() {
   local name=$1 value=$2 miss left
   if [ -z "$value" ]; then
-    echo "  ❌ $name: not set"
+    echo "  ❌ $name: not found on this computer"
     return 1
   fi
   probe "$value"
@@ -143,6 +144,26 @@ status() {
   fi
   echo "  ✅ $name: valid until $expires${left:+ ($left days)}"
   return 0
+}
+
+# how_to_renew NAME: regenerate the token when one is stored, else make a new one.
+how_to_renew() {
+  local value miss=""
+  value=$(current "$1")
+  if [ -z "$value" ]; then
+    echo "$1 was not found on this computer. Make a new one, the scopes are ticked for you:"
+    echo "  $(new_token_link "$1")"
+    return
+  fi
+  probe "$value"
+  [ "$code" = 200 ] && miss=$(missing_scopes "$1")
+  echo "$1 exists: regenerate it (keeps its name and scopes):"
+  echo "  $TOKENS_URL -> click $1 -> Regenerate token"
+  [ -n "$miss" ] && echo "  First tick the missing scope(s) there and click Update token: $miss"
+  if [ "$code" = 401 ]; then
+    echo "  Listed there as still valid? Then this computer has an old value: paste the current one if you have it."
+  fi
+  echo "  ⚠️  Regenerating stops the old value everywhere: update your other computers and any GitHub Actions secrets that use it."
 }
 
 # store NAME VALUE: persist the variable for new shells.
@@ -176,20 +197,15 @@ fi
 
 if [ "$check_only" = 1 ]; then
   echo
-  echo "To renew: run ./scripts/set-gh-optivem-tokens.sh (without --check), or regenerate them at $TOKENS_URL; if one is not in that list, make it here:"
-  for name in "${todo[@]}"; do echo "  $name: $(new_token_link "$name")"; done
+  echo "To renew: run ./scripts/set-gh-optivem-tokens.sh (without --check), or:"
+  for name in "${todo[@]}"; do how_to_renew "$name"; done
   exit 1
 fi
 
 changed=()
 for name in "${todo[@]}"; do
   echo
-  echo "$name: regenerate the existing token (recommended: keeps its name and scopes):"
-  echo "  $TOKENS_URL -> click $name -> Regenerate token"
-  echo "  ⚠️  Regenerating stops the old value everywhere: update your other computers and any GitHub Actions secrets that use it."
-  echo "  If the list shows it as still valid, its current value is probably stored elsewhere: paste that one instead."
-  echo "No $name in the list? Make a new one, the scopes are ticked for you:"
-  echo "  $(new_token_link "$name")"
+  how_to_renew "$name"
   read -r -s -p "Paste the $name value, or press Enter to skip it: " value
   echo
   value=$(printf '%s' "$value" | tr -d '[:space:]')
